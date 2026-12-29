@@ -86,20 +86,7 @@ function initDynamicLinks() {
 
   const openEx = document.getElementById("open-example-btn");
   if (openEx) {
-    openEx.addEventListener("click", () => {
-      const target = "/v1/contract/web/" + EXAMPLE_CONTRACT_ID + "/";
-      let framed = false;
-      try {
-        framed = window.parent !== window;
-      } catch {
-        framed = true;
-      }
-      if (framed) {
-        window.parent.postMessage({ __freenet_shell__: true, type: "navigate", href: target }, "*");
-      } else {
-        window.open(target, "_blank", "noopener,noreferrer");
-      }
-    });
+    openEx.href = "/v1/contract/web/" + EXAMPLE_CONTRACT_ID + "/";
   }
 }
 
