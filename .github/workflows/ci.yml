@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-rust-and-python:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Run immutable-web-container contract tests
+        run: cargo test --locked --manifest-path contracts/immutable-web-container/Cargo.toml
+
+      - name: Build and test Rust CLI
+        run: |
+          cargo test --locked
+          cargo build --locked --release
+
+      - name: Verify Rust CLI vs freenet-immutable.py byte-for-byte parity
+        shell: bash
+        run: python3 tests/test_parity.py || python tests/test_parity.py
+
+      - name: Build browser WASM packer
+        run: cargo build --locked --release --target wasm32-unknown-unknown --manifest-path browser-wasm/Cargo.toml
+
+      - name: Verify 14-language i18n keys in site/i18n.js
+        shell: bash
+        run: |
+          node -e '
+            import("./site/i18n.js").then(({ LANGUAGES, TRANSLATIONS }) => {
+              const expected = ["en","it","zh-CN","zh-TW","ru","ar","fa","es","pt-BR","de","fr","tr","uk","ja"];
+              const codes = LANGUAGES.map(l => l.code);
+              if (JSON.stringify(codes) !== JSON.stringify(expected)) {
+                throw new Error("Language roster mismatch: " + JSON.stringify(codes));
+              }
+              const enKeys = Object.keys(TRANSLATIONS.en).sort();
+              for (const lang of expected) {
+                const keys = Object.keys(TRANSLATIONS[lang] || {}).sort();
+                if (JSON.stringify(keys) !== JSON.stringify(enKeys)) {
+                  throw new Error("Key mismatch for locale: " + lang);
+                }
+              }
+              console.log("All 14 locales verified (" + enKeys.length + " keys each).");
+            });
+          '

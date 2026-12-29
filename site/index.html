@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>freenet-immutable — Immutable Websites on Freenet</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">freenet-immutable</span>
+        <span class="pill">LGPL-3.0</span>
+      </div>
+      <div class="lang-wrap">
+        <label for="lang-select" class="sr-only" data-i18n="langLabel">Language</label>
+        <select id="lang-select" aria-label="Language"></select>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero card">
+      <span class="badge" data-i18n="heroBadge">CONTENT-ADDRESSED · ZERO PRIVATE KEYS · STOCK FDEV</span>
+      <h1 data-i18n="heroTitle">Publish Permanently Immutable Websites on Freenet</h1>
+      <p class="lead" data-i18n="heroSubtitle">
+        Create content-addressed Freenet sites with no signing keys at all, or permanently freeze existing sites at the same URL using stock fdev — no custom fork required.
+      </p>
+      <div class="security-banner" role="note">
+        <strong data-i18n="noKeysTitle">Zero Private Key Policy:</strong>
+        <span data-i18n="noKeysBody">This page NEVER asks for private keys. Use the browser packager below for keyless immutable sites, and run the open-source CLI or zero-dependency Python script locally when freezing an existing Ed25519 site.</span>
+      </div>
+    </section>
+
+    <section class="card" id="packager-section">
+      <div class="section-head">
+        <div>
+          <h2 data-i18n="packagerTitle">Browser Packager — Natively Immutable Site (Way 1)</h2>
+          <p class="muted" data-i18n="packagerSubtitle">
+            Everything runs 100% locally inside your browser using WebAssembly (tar + xz + BLAKE3). Select a static website folder containing index.html to generate site.state, site.params, and the exact fdev publish command.
+          </p>
+        </div>
+        <span id="wasm-status" class="status-pill" data-i18n="wasmLoading">Loading WASM...</span>
+      </div>
+
+      <div id="drop-zone" class="drop-zone" tabindex="0">
+        <p class="drop-title" data-i18n="dropTitle">Select your static website folder (must include index.html)</p>
+        <p class="muted small" data-i18n="dropHint">Use relative asset paths (./app.js, ./style.css). Content-addressed sites cannot hardcode their own Contract ID.</p>
+        <div class="btn-row">
+          <label class="btn btn-primary" for="folder-input" data-i18n="pickFolderBtn">Choose Website Folder</label>
+          <input id="folder-input" type="file" webkitdirectory directory multiple hidden>
+        </div>
+      </div>
+
+      <div id="packager-warnings" class="alert alert-warn hidden"></div>
+      <div id="packager-error" class="alert alert-err hidden"></div>
+
+      <div id="packager-result" class="result-box hidden">
+        <div class="kv-grid">
+          <div class="kv">
+            <span class="k" data-i18n="resContractId">Contract ID</span>
+            <code id="res-contract-id" class="v mono"></code>
+          </div>
+          <div class="kv">
+            <span class="k" data-i18n="resCodeHash">Contract CodeHash</span>
+            <code id="res-code-hash" class="v mono"></code>
+          </div>
+          <div class="kv">
+            <span class="k" data-i18n="resStateHash">State Hash (params)</span>
+            <code id="res-state-hash" class="v mono"></code>
+          </div>
+          <div class="kv">
+            <span class="k" data-i18n="resStats">Archive &amp; State</span>
+            <span id="res-stats" class="v"></span>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="dl-state" class="btn btn-primary" type="button" data-i18n="dlStateBtn">Download site.state</button>
+          <button id="dl-params" class="btn btn-primary" type="button" data-i18n="dlParamsBtn">Download site.params</button>
+          <button id="dl-wasm" class="btn btn-secondary" type="button" data-i18n="dlWasmBtn">Download immutable_web_container.wasm</button>
+        </div>
+
+        <h3 data-i18n="cmdHeading">Publish with stock fdev</h3>
+        <div class="code-wrap">
+          <pre id="cmd-publish"></pre>
+          <button class="btn btn-copy" type="button" data-copy-target="cmd-publish" data-i18n="copyBtn">Copy</button>
+        </div>
+        <p class="muted small" data-i18n="cmdAfterHint">
+          Once published, open your permanent URL on your local Freenet node:
+        </p>
+        <div class="code-wrap">
+          <pre id="cmd-url"></pre>
+          <button class="btn btn-copy" type="button" data-copy-target="cmd-url" data-i18n="copyBtn">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="example-section">
+      <h2 data-i18n="exampleTitle">Live Immutable Example on Freenet</h2>
+      <p class="muted" data-i18n="exampleDesc">
+        This tiny 1.4 KB page is already live on Freenet using the immutable-web-container contract. No signing key has ever existed, and anyone can reproduce the exact same Contract ID from examples/hello-immutable/ in the repository.
+      </p>
+      <div class="kv-grid">
+        <div class="kv">
+          <span class="k" data-i18n="resContractId">Contract ID</span>
+          <code class="v mono">9MSy8qhSUWGXvGfPZsjH1WJhSiN8F2GJnzmmmEVaTGk9</code>
+        </div>
+        <div class="kv">
+          <span class="k" data-i18n="resCodeHash">Contract CodeHash</span>
+          <code class="v mono">HTspBU1eHTeGYqVndGucSQ4ZHnGb1Wv5b6bxWNiqPHH6</code>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="open-example-btn" class="btn btn-primary" type="button" data-i18n="openExampleBtn">Open Live Immutable Example</button>
+      </div>
+      <div class="code-wrap">
+        <pre id="cmd-example-verify">freenet-immutable inspect 9MSy8qhSUWGXvGfPZsjH1WJhSiN8F2GJnzmmmEVaTGk9
+python freenet-immutable.py publish-immutable examples/hello-immutable --dry-run</pre>
+        <button class="btn btn-copy" type="button" data-copy-target="cmd-example-verify" data-i18n="copyBtn">Copy</button>
+      </div>
+    </section>
+
+    <section class="card" id="guides-section">
+      <h2 data-i18n="guidesTitle">CLI &amp; Zero-Dependency Python Guide</h2>
+      <p class="muted" data-i18n="guidesIntro">
+        Both the Rust CLI (freenet-immutable) and the single-file zero-dependency Python 3 script (freenet-immutable.py) produce bit-for-bit identical states and support all three workflows using stock fdev.
+      </p>
+
+      <div class="guide-grid">
+        <article class="subcard">
+          <span class="step-tag" data-i18n="way1Tag">WAY 1 · NEW URL · STRONGEST</span>
+          <h3 data-i18n="way1Title">Natively Immutable Site (Content-Addressed)</h3>
+          <p class="muted small" data-i18n="way1Desc">
+            Address is derived directly from BLAKE3(state). No private key exists, mathematically provable to visitors, and survives full network eviction.
+          </p>
+          <div class="code-wrap">
+            <pre id="cmd-way1"># Dry-run (computes permanent URL without publishing)
+freenet-immutable publish-immutable ./dist --dry-run
+
+# Publish with stock fdev + readback &amp; HTTP 200 verification
+freenet-immutable publish-immutable ./dist
+
+# Same with zero-dependency Python 3 script:
+python freenet-immutable.py publish-immutable ./dist</pre>
+            <button class="btn btn-copy" type="button" data-copy-target="cmd-way1" data-i18n="copyBtn">Copy</button>
+          </div>
+        </article>
+
+        <article class="subcard">
+          <span class="step-tag" data-i18n="way2Tag">WAY 2 · SAME URL · EXISTING SITE</span>
+          <h3 data-i18n="way2Title">Freeze an Existing Ed25519 Site (u32::MAX)</h3>
+          <p class="muted small" data-i18n="way2Desc">
+            Signs the final state with version 4294967295 (u32::MAX) and pushes it via stock fdev execute update --as-state. Updates are permanently rejected while hosted; add --shred-key to erase the local key after readback verification.
+          </p>
+          <div class="code-wrap">
+            <pre id="cmd-way2"># Freeze the exact site already live on Freenet:
+freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name&gt;
+
+# Or freeze with a final folder (e.g. redirect page to a Way 1 URL):
+freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name&gt; --dir ./dist
+
+# Optional: zeroize &amp; delete local key AFTER verified readback:
+freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name&gt; --shred-key</pre>
+            <button class="btn btn-copy" type="button" data-copy-target="cmd-way2" data-i18n="copyBtn">Copy</button>
+          </div>
+        </article>
+
+        <article class="subcard">
+          <span class="step-tag" data-i18n="inspectTag">VERIFY · READ-ONLY</span>
+          <h3 data-i18n="inspectTitle">Inspect Any Published Site</h3>
+          <p class="muted small" data-i18n="inspectDesc">
+            Checks whether a contract is MUTABLE, FROZEN (version == u32::MAX), or cryptographically VERIFIED IMMUTABLE (proving the Contract ID matches the immutable WASM + state hash).
+          </p>
+          <div class="code-wrap">
+            <pre id="cmd-inspect">freenet-immutable inspect &lt;CONTRACT_ID&gt;
+python freenet-immutable.py inspect &lt;CONTRACT_ID&gt;</pre>
+            <button class="btn btn-copy" type="button" data-copy-target="cmd-inspect" data-i18n="copyBtn">Copy</button>
+          </div>
+        </article>
+
+        <article class="subcard">
+          <span class="step-tag" data-i18n="migrateTag">MIGRATION TIP</span>
+          <h3 data-i18n="migrateTitle">Redirecting an Old URL to a New Immutable URL</h3>
+          <p class="muted small" data-i18n="migrateDesc">
+            Because Freenet renders sites inside a sandboxed gateway iframe, use postMessage to navigate the outer shell cleanly, then freeze the old redirect URL at u32::MAX.
+          </p>
+          <div class="code-wrap">
+            <pre id="cmd-redirect">&lt;script&gt;
+const target = "/v1/contract/web/&lt;NEW_IMMUTABLE_ID&gt;/" + location.search + location.hash;
+let framed; try { framed = window.parent !== window; } catch { framed = true; }
+if (framed) window.parent.postMessage({ __freenet_shell__: true, type: "navigate", href: target }, "*");
+else window.location.replace(target);
+&lt;/script&gt;</pre>
+            <button class="btn btn-copy" type="button" data-copy-target="cmd-redirect" data-i18n="copyBtn">Copy</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="card" id="downloads-section">
+      <h2 data-i18n="downloadsTitle">Source Code &amp; Precompiled Binaries</h2>
+      <div class="alert alert-info" data-i18n="distNotice">
+        The complete source code (Rust CLI, WASM contract, zero-dependency Python 3 script, and this site) is available on BOTH Hive (Freenet) and GitHub. Precompiled binaries for Windows, Linux, and macOS are built via GitHub Actions and distributed ONLY on GitHub Releases.
+      </div>
+
+      <div class="repo-grid">
+        <div class="subcard">
+          <h3 data-i18n="hiveCardTitle">Hive (Decentralized Git on Freenet)</h3>
+          <p class="muted small" data-i18n="hiveCardDesc">
+            Source code, reproducible WASM contract, and single-file freenet-immutable.py (no precompiled binaries).
+          </p>
+          <div class="code-wrap">
+            <pre id="cmd-hive-clone">git clone hive://EmzTkQsZyjpJASb4RtLkU6XCPcjC7YV6Mw6XBzQLqjUS/freenet-immutable</pre>
+            <button class="btn btn-copy" type="button" data-copy-target="cmd-hive-clone" data-i18n="copyBtn">Copy</button>
+          </div>
+        </div>
+
+        <div class="subcard">
+          <h3 data-i18n="ghCardTitle">GitHub (Source + Precompiled Releases)</h3>
+          <p class="muted small" data-i18n="ghCardDesc">
+            Same source code mirror plus automated Windows, Linux, and macOS release binaries with SHA256/BLAKE3 checksums.
+          </p>
+          <div class="code-wrap">
+            <pre id="gh-repo-text"></pre>
+            <button class="btn btn-copy" type="button" data-copy-target="gh-repo-text" data-i18n="copyBtn">Copy</button>
+          </div>
+          <div class="btn-row">
+            <a id="gh-repo-link" class="btn btn-secondary" target="_blank" rel="noopener noreferrer" data-i18n="openGhRepoBtn">Open GitHub Repository</a>
+            <a id="gh-releases-link" class="btn btn-primary" target="_blank" rel="noopener noreferrer" data-i18n="openGhReleasesBtn">Download Binaries (GitHub Releases)</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p>
+      <strong>freenet-immutable</strong> · <span data-i18n="footerLicense">Licensed under GNU LGPL-3.0-only</span> ·
+      <span data-i18n="footerCodeHash">Contract CodeHash:</span> <code>HTspBU1eHTeGYqVndGucSQ4ZHnGb1Wv5b6bxWNiqPHH6</code>
+    </p>
+    <p class="muted small">
+      <span data-i18n="footerAuthor">Author / Source:</span> <code>HostFat/freenet-immutable</code> (Hive &amp; GitHub)
+    </p>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

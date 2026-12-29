@@ -1,0 +1,22 @@
+[package]
+name = "freenet-immutable"
+version = "0.1.0"
+edition = "2021"
+license = "LGPL-3.0-only"
+repository = "https://github.com/HostFat/freenet-immutable"
+description = "Publish natively immutable Freenet sites (content-addressed, zero keys) and inspect/freeze existing sites using stock fdev"
+
+[dependencies]
+anyhow = "1.0"
+blake3 = "1.8"
+bs58 = "0.5"
+byteorder = "1.5"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+ciborium = "0.2"
+clap = { version = "4.5", features = ["derive"] }
+ed25519-dalek = { version = "2.2", features = ["serde"] }
+hex = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+tar = "0.4"
+toml = "0.8"
+xz2 = "0.1"

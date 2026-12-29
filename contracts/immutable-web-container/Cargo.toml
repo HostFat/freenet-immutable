@@ -1,0 +1,30 @@
+[package]
+name = "immutable-web-container"
+version = "0.1.0"
+edition = "2021"
+license = "LGPL-3.0-only"
+publish = false
+description = "Content-addressed immutable web container contract for Freenet (zero signing keys)"
+
+# Isolated workspace so CLI dependency updates cannot re-key the contract WASM.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["freenet-main-contract"]
+freenet-main-contract = []
+
+[dependencies]
+blake3 = "=1.8.9"
+freenet-stdlib = { version = "=0.12.4", features = ["contract"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.release.package.blake3]
+opt-level = 3

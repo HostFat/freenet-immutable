@@ -1,0 +1,11 @@
+/target/
+/contracts/*/target/
+/browser-wasm/target/
+/browser-wasm/pkg/
+*.state
+*.params
+*.bak
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc

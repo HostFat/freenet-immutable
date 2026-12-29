@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hello from an Immutable Freenet Site</title>
+<style>
+  :root { color-scheme: dark light; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: #0b1020; color: #e8edf7; padding: 24px;
+  }
+  main {
+    max-width: 640px; width: 100%; background: #131b31;
+    border: 1px solid #263459; border-radius: 16px; padding: 28px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+  }
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 999px;
+    background: rgba(52, 211, 153, 0.16); color: #6ee7b7;
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+  }
+  h1 { margin: 14px 0 10px; font-size: 1.6rem; line-height: 1.25; }
+  p { color: #b8c4de; line-height: 1.6; }
+  code, pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: #0a0f1d; border: 1px solid #223055; border-radius: 8px;
+  }
+  code { padding: 2px 6px; font-size: 0.88em; color: #93c5fd; }
+  pre { padding: 12px 14px; overflow-x: auto; font-size: 0.85em; color: #cbd5e1; }
+  .meta { margin-top: 18px; padding-top: 14px; border-top: 1px solid #223055; font-size: 0.88rem; color: #94a3b8; }
+</style>
+</head>
+<body>
+  <main>
+    <span class="badge">IMMUTABLE · CONTENT-ADDRESSED · ZERO KEYS</span>
+    <h1>Hello from an Immutable Freenet Site</h1>
+    <p>
+      This tiny static page was published with <strong>freenet-immutable</strong> using the
+      <code>immutable-web-container</code> WASM contract. Its Freenet address is derived
+      directly from the <code>BLAKE3</code> hash of its own bytes — <strong>no signing key
+      has ever existed</strong>.
+    </p>
+    <p>
+      Even if every peer evicts this page from the network, anyone with the source folder
+      <code>examples/hello-immutable/</code> can republish it to the exact same URL, and
+      nobody can ever serve different bytes at this address.
+    </p>
+    <pre>freenet-immutable inspect &lt;THIS_CONTRACT_ID&gt;
+freenet-immutable publish-immutable examples/hello-immutable --dry-run</pre>
+    <div class="meta">
+      Contract CodeHash: <code>HTspBU1eHTeGYqVndGucSQ4ZHnGb1Wv5b6bxWNiqPHH6</code><br>
+      Source: <code>github.com/HostFat/freenet-immutable</code> · Hive: <code>freenet-immutable</code>
+    </div>
+  </main>
+</body>
+</html>

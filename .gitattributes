@@ -1,0 +1,5 @@
+# Ensure cross-OS byte-identical checkouts (critical for reproducible examples & scripts)
+* text=auto eol=lf
+*.wasm binary
+*.state binary
+*.params binary

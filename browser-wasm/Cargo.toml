@@ -1,0 +1,22 @@
+[package]
+name = "freenet-immutable-browser-wasm"
+version = "0.1.0"
+edition = "2021"
+license = "LGPL-3.0-only"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+blake3 = "1.8"
+bs58 = "0.5"
+lzma-rust2 = { version = "0.15", default-features = false, features = ["std", "xz", "encoder"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
