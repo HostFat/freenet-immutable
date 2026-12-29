@@ -53,6 +53,15 @@ Freezing or publishing immutable sites is irreversible. When acting on behalf of
 
 Use when creating a new site or migrating to a new URL. Assets inside `<DIR>` MUST use relative paths (`./app.js`, `./style.css`) — a content-addressed site cannot hardcode its own Contract ID (circular hash dependency). Linking to *other* Freenet sites via `/v1/contract/web/<OTHER_ID>/` is completely fine.
 
+If a dApp needs its own Contract ID at runtime (e.g., to pass `allowed_webapp_id` to a delegate or configure a router), derive it from `window.location.pathname` instead of bundling a static `webapp-id.txt` or `--base-path`:
+
+```js
+const m = window.location.pathname.match(/\/v1\/contract\/web\/([^/]+)/);
+const selfContractId = m ? m[1] : null; // fallback to dev/custom-domain config if null
+```
+
+*(Verified inside Freenet's sandboxed iframe `?__sandbox=1`: `window.location.pathname` exposes `/v1/contract/web/<ID>/` even without `allow-same-origin`.)*
+
 ```bash
 # Dry-run (computes deterministic Contract ID without touching the node)
 freenet-immutable publish-immutable ./dist --dry-run
@@ -75,7 +84,9 @@ Use when an existing `fdev website` site must keep its existing URL.
 
 ```bash
 # 1. Dry-run preflight (verifies key matches live signature on network!)
+# `--key` accepts EITHER an `fdev website` key name OR a full path to `web-container-keys.toml` (hex, base58, or `river:v1:sk:`).
 freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --dry-run
+freenet-immutable freeze <CONTRACT_ID> --key "%APPDATA%\my-app\web-container-keys.toml" --dry-run
 
 # 2. Freeze exact live content already on the network (no rebuild needed):
 freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --yes
@@ -128,6 +139,7 @@ If the site already exists and the owner is willing to move users to a new perma
    freenet-immutable freeze <OLD_CONTRACT_ID> --key <old-key> --dir ./redirect
    ```
    This prevents the old redirect link from being hijacked later while it remains shared on the network, while the new Way 1 URL stays independently immutable forever.
+   - **Data note for dApps:** Separate Freenet data contracts (posts, votes, rooms, etc.) are unaffected by moving the WebContainer URL and remain readable from the new immutable URL. Only browser-local state (`localStorage`, `IndexedDB`, or delegate origin-scoped preferences) starts fresh on the new URL.
 
 ---
 
@@ -155,6 +167,7 @@ If the site already exists and the owner is willing to move users to a new perma
 - **Way 1 (always)** and **Way 2 (`u32::MAX`, while the site remains shared on the network)**: neither legal compulsion nor physical force or threats against the author can modify the site at that URL — under Freenet's protocol, the only way to alter it would be to change Freenet's own rules.
 - **Way 2 eviction caveat:** if all peers evict a Way 2 contract (0 copies left), someone still holding the old private key could publish a new `v1` to that URL. Use `--shred-key` or migrate to Way 1.
 - **Trust boundary:** guarantees hold when accessing through your own local Freenet node (which verifies the WASM contract), not through an untrusted third-party web gateway. Distinguish *immutability* (cannot be modified) from *availability* (unused content can be evicted unless seeded/visited).
+- **Static sites vs interactive dApps (protocol evolution):** Purely static sites (HTML/CSS/images/docs/offline JS) are ideal to freeze immediately and will keep working as long as the HTTP gateway exists. Interactive dApps that speak to the local node over WebSockets (`freenet-stdlib` / `bincode` / FlatBuffers / delegates) freeze their bundled client protocol version: if a future `freenet-core` release makes a breaking client-API change, a frozen UI cannot be patched to adapt (though separate on-network data contracts stay alive and remain readable from a newer UI).
 
 ---
 

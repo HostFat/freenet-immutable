@@ -60,6 +60,12 @@
             These guarantees hold when visiting via your own local Freenet node (which verifies the WASM contract); an untrusted remote web gateway could still lie. Also distinguish immutability (cannot be modified) from availability: unused sites can be evicted from caches unless seeded or visited.
           </p>
         </article>
+        <article class="subcard">
+          <h3 data-i18n="secDappTitle">Static Sites vs Interactive dApps (Protocol Evolution)</h3>
+          <p class="muted small" data-i18n="secDappBody">
+            Purely static sites (HTML, CSS, docs, archives) are ideal to make immutable right away. Interactive dApps that talk to the local node via WebSockets or delegates freeze their bundled freenet-stdlib client protocol: if a future freenet-core update introduces a breaking client-API change, a frozen UI cannot be patched (though separate on-network data contracts stay alive and readable from a new UI).
+          </p>
+        </article>
       </div>
     </section>
 
@@ -169,6 +175,9 @@ python freenet-immutable.py publish-immutable examples/hello-immutable --dry-run
           <p class="muted small" data-i18n="way1Desc">
             Address is derived directly from BLAKE3(state). No private key exists, mathematically provable to visitors, and survives full network eviction.
           </p>
+          <p class="muted small" data-i18n="way1RuntimeNote">
+            dApp tip: if your app needs its own Contract ID (e.g. for a delegate), read it at runtime from window.location.pathname (/v1/contract/web/&lt;ID&gt;/) instead of bundling a static webapp-id.txt file.
+          </p>
           <div class="code-wrap">
             <pre id="cmd-way1"># Dry-run (computes permanent URL without publishing)
 freenet-immutable publish-immutable ./dist --dry-run
@@ -189,14 +198,17 @@ python freenet-immutable.py publish-immutable ./dist</pre>
             Signs the final state with version 4294967295 (u32::MAX) and pushes it via stock fdev execute update --as-state. Updates are permanently rejected while hosted; add --shred-key to erase the local key after readback verification.
           </p>
           <div class="code-wrap">
-            <pre id="cmd-way2"># Freeze the exact site already live on Freenet:
-freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name&gt;
+            <pre id="cmd-way2"># Freeze the exact site already live on Freenet (--key accepts a name OR a full .toml path):
+freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name-or-path.toml&gt;
+
+# Example with a legacy freenet-shared / deploy-tool key file:
+freenet-immutable freeze &lt;CONTRACT_ID&gt; --key "%APPDATA%\my-app\web-container-keys.toml"
 
 # Or freeze with a final folder (e.g. redirect page to a Way 1 URL):
-freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name&gt; --dir ./dist
+freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name-or-path.toml&gt; --dir ./dist
 
 # Optional: zeroize &amp; delete local key AFTER verified readback:
-freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name&gt; --shred-key</pre>
+freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name-or-path.toml&gt; --shred-key</pre>
             <button class="btn btn-copy" type="button" data-copy-target="cmd-way2" data-i18n="copyBtn">Copy</button>
           </div>
         </article>
@@ -225,6 +237,9 @@ python freenet-immutable.py inspect &lt;CONTRACT_ID&gt;</pre>
             <li data-i18n="migrateStep2">Replace the old URL with a lightweight postMessage redirect pointing to the new immutable URL (required because Freenet renders sites inside a sandboxed gateway iframe).</li>
             <li data-i18n="migrateStep3">Freeze that redirect on the old URL with Way 2 (u32::MAX, optionally --shred-key): while the old redirect remains shared on the network, nobody can alter where old bookmarks point, and the new Way 1 URL stays independently immutable forever.</li>
           </ol>
+          <p class="muted small" data-i18n="migrateDataNote">
+            For dApps: separate Freenet data contracts (posts, votes, rooms) remain completely intact and readable from the new Way 1 URL; only browser-local state or delegate preferences start fresh on the new URL.
+          </p>
           <div class="code-wrap">
             <pre id="cmd-redirect">&lt;!-- index.html placed on the OLD URL before running `freeze --dir ./redirect` --&gt;
 &lt;script&gt;
