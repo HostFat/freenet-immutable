@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>freenet-immutable — Immutable Websites on Freenet</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -23,7 +24,7 @@
 
   <main class="container">
     <section class="hero card">
-      <span class="badge" data-i18n="heroBadge">CONTENT-ADDRESSED · ZERO PRIVATE KEYS · STOCK FDEV</span>
+      <span class="badge" data-i18n="heroBadge">PERMANENT · TAMPER-PROOF · NO MODIFIED FDEV NEEDED</span>
       <h1 data-i18n="heroTitle">Publish Permanently Immutable Websites on Freenet</h1>
       <p class="lead" data-i18n="heroSubtitle">
         Create content-addressed Freenet sites with no signing keys at all, or permanently freeze existing sites at the same URL using stock fdev — no custom fork required.
@@ -31,6 +32,34 @@
       <div class="security-banner" role="note">
         <strong data-i18n="noKeysTitle">Zero Private Key Policy:</strong>
         <span data-i18n="noKeysBody">This page NEVER asks for private keys. Use the browser packager below for keyless immutable sites, and run the open-source CLI or zero-dependency Python script locally when freezing an existing Ed25519 site.</span>
+      </div>
+    </section>
+
+    <section class="card" id="security-section">
+      <span class="badge" data-i18n="secBadge">THREAT MODEL &amp; REAL GUARANTEES</span>
+      <h2 data-i18n="secTitle">Why Neither Legal Force Nor Coercion Can Alter the Site</h2>
+      <p class="muted" data-i18n="secIntro">
+        With Way 1 (always) and with Way 2 (u32::MAX, for as long as the site remains shared on the network), neither legal orders nor physical force or threats against the author can modify the content at that URL. Under Freenet's protocol, the only way to alter it would be to change Freenet's own rules.
+      </p>
+      <div class="sec-grid">
+        <article class="subcard">
+          <h3 data-i18n="secWay1Title">Way 1 — Absolute Immutability (Zero Keys)</h3>
+          <p class="muted small" data-i18n="secWay1Body">
+            No private key has ever existed, so there is nothing an attacker or authority can force the creator to hand over. Even if every peer evicts the site (0 copies), nobody can publish different bytes to that URL — anyone with the original files can republish the exact same site to the exact same address.
+          </p>
+        </article>
+        <article class="subcard">
+          <h3 data-i18n="secWay2Title">Way 2 (u32::MAX) — Immutable While Shared</h3>
+          <p class="muted small" data-i18n="secWay2Body">
+            Because the contract requires new_version &gt; 4294967295 (impossible for u32), no peer holding the frozen state will accept an update — even if the author is forced to surrender the private key. Crucial caveat: this holds as long as the site stays shared on the network. If all peers evict it (0 copies), someone still holding the old key could publish a new v1, so pair u32::MAX with --shred-key or migrate to Way 1.
+          </p>
+        </article>
+        <article class="subcard">
+          <h3 data-i18n="secLimitsTitle">Local Node Verification &amp; Availability</h3>
+          <p class="muted small" data-i18n="secLimitsBody">
+            These guarantees hold when visiting via your own local Freenet node (which verifies the WASM contract); an untrusted remote web gateway could still lie. Also distinguish immutability (cannot be modified) from availability: unused sites can be evicted from caches unless seeded or visited.
+          </p>
+        </article>
       </div>
     </section>
 
@@ -210,34 +239,6 @@ else window.location.replace(target);
       </div>
     </section>
 
-    <section class="card" id="security-section">
-      <span class="badge" data-i18n="secBadge">THREAT MODEL &amp; REAL GUARANTEES</span>
-      <h2 data-i18n="secTitle">Why Neither Legal Force Nor Coercion Can Alter the Site</h2>
-      <p class="muted" data-i18n="secIntro">
-        With Way 1 (always) and with Way 2 (u32::MAX, for as long as the site remains shared on the network), neither legal orders nor physical force or threats against the author can modify the content at that URL. Under Freenet's protocol, the only way to alter it would be to change Freenet's own rules.
-      </p>
-      <div class="sec-grid">
-        <article class="subcard">
-          <h3 data-i18n="secWay1Title">Way 1 — Absolute Immutability (Zero Keys)</h3>
-          <p class="muted small" data-i18n="secWay1Body">
-            No private key has ever existed, so there is nothing an attacker or authority can force the creator to hand over. Even if every peer evicts the site (0 copies), nobody can publish different bytes to that URL — anyone with the original files can republish the exact same site to the exact same address.
-          </p>
-        </article>
-        <article class="subcard">
-          <h3 data-i18n="secWay2Title">Way 2 (u32::MAX) — Immutable While Shared</h3>
-          <p class="muted small" data-i18n="secWay2Body">
-            Because the contract requires new_version &gt; 4294967295 (impossible for u32), no peer holding the frozen state will accept an update — even if the author is forced to surrender the private key. Crucial caveat: this holds as long as the site stays shared on the network. If all peers evict it (0 copies), someone still holding the old key could publish a new v1, so pair u32::MAX with --shred-key or migrate to Way 1.
-          </p>
-        </article>
-        <article class="subcard">
-          <h3 data-i18n="secLimitsTitle">Local Node Verification &amp; Availability</h3>
-          <p class="muted small" data-i18n="secLimitsBody">
-            These guarantees hold when visiting via your own local Freenet node (which verifies the WASM contract); an untrusted remote web gateway could still lie. Also distinguish immutability (cannot be modified) from availability: unused sites can be evicted from caches unless seeded or visited.
-          </p>
-        </article>
-      </div>
-    </section>
-
     <section class="card" id="share-section">
       <h2 data-i18n="shareTitle">Optional: Link This Guide on Your Immutable Site</h2>
       <p class="muted" data-i18n="shareDesc">
@@ -296,7 +297,9 @@ else window.location.replace(target);
       <span data-i18n="footerCodeHash">Contract CodeHash:</span> <code>HTspBU1eHTeGYqVndGucSQ4ZHnGb1Wv5b6bxWNiqPHH6</code>
     </p>
     <p class="muted small">
-      <span data-i18n="footerAuthor">Author / Source:</span> <code>HostFat/freenet-immutable</code> (Hive &amp; GitHub) ·
+      <span data-i18n="footerAuthor">Author / Source:</span> <code>HostFat/freenet-immutable</code>
+      (<a href="/v1/contract/web/AqiX61ZEVgTVWudkbTqDv8w57vsQ24ZhjytEGVwzas7A/#/h/EmzTkQsZyjpJASb4RtLkU6XCPcjC7YV6Mw6XBzQLqjUS/freenet-immutable" target="_blank" rel="noopener noreferrer">Hive</a> &amp;
+      <a id="footer-gh-link" target="_blank" rel="noopener noreferrer">GitHub</a>) ·
       <a href="./llms.txt" target="_blank" rel="noopener noreferrer" data-i18n="footerAiGuide">AI Agent Guide (llms.txt)</a>
     </p>
   </footer>

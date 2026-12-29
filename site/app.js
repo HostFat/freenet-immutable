@@ -80,9 +80,11 @@ function initDynamicLinks() {
   const ghText = document.getElementById("gh-repo-text");
   const ghLink = document.getElementById("gh-repo-link");
   const ghRel = document.getElementById("gh-releases-link");
+  const footerGh = document.getElementById("footer-gh-link");
   if (ghText) ghText.textContent = "git clone " + GH_REPO_URL + ".git";
   if (ghLink) ghLink.href = GH_REPO_URL;
   if (ghRel) ghRel.href = GH_RELEASES_URL;
+  if (footerGh) footerGh.href = GH_REPO_URL;
 
   const openEx = document.getElementById("open-example-btn");
   if (openEx) {

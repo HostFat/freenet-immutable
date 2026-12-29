@@ -21,7 +21,7 @@ export const LANGUAGES = [
 export const TRANSLATIONS = {
   en: {
     langLabel: "Language",
-    heroBadge: "CONTENT-ADDRESSED · ZERO PRIVATE KEYS · STOCK FDEV",
+    heroBadge: "PERMANENT · TAMPER-PROOF · NO MODIFIED FDEV NEEDED",
     heroTitle: "Publish Permanently Immutable Websites on Freenet",
     heroSubtitle: "Create content-addressed Freenet sites with no signing keys at all, or permanently freeze existing sites at the same URL using stock fdev — no custom fork required.",
     noKeysTitle: "Zero Private Key Policy:",
@@ -98,7 +98,7 @@ export const TRANSLATIONS = {
   },
   it: {
     langLabel: "Lingua",
-    heroBadge: "CONTENT-ADDRESSED · ZERO CHIAVI PRIVATE · FDEV STOCK",
+    heroBadge: "PERMANENTE · IMMODIFICABILE · FUNZIONA CON FDEV STANDARD",
     heroTitle: "Pubblica Siti Definitivamente Immutabili su Freenet",
     heroSubtitle: "Crea siti Freenet content-addressed senza alcuna chiave privata, oppure congela definitivamente siti già esistenti allo stesso URL usando fdev standard — senza alcun fork modificato.",
     noKeysTitle: "Politica Zero Chiavi Private:",
@@ -175,7 +175,7 @@ export const TRANSLATIONS = {
   },
   "zh-CN": {
     langLabel: "语言",
-    heroBadge: "内容寻址 · 零私钥 · 原版 FDEV",
+    heroBadge: "永久保存 · 无法篡改 · 兼容原版 FDEV",
     heroTitle: "在 Freenet 上发布永久不可变的网站",
     heroSubtitle: "使用原版 fdev 创建完全不需要签名私钥的内容寻址网站，或在保持相同 URL 的情况下永久冻结现有网站——无需修改版 fdev。",
     noKeysTitle: "零私钥原则：",
@@ -252,7 +252,7 @@ export const TRANSLATIONS = {
   },
   "zh-TW": {
     langLabel: "語言",
-    heroBadge: "內容定址 · 零私鑰 · 原版 FDEV",
+    heroBadge: "永久保存 · 無法竄改 · 相容原版 FDEV",
     heroTitle: "在 Freenet 上發佈永久不可變的網站",
     heroSubtitle: "使用原版 fdev 建立完全不需要簽章私鑰的內容定址網站，或在維持相同 URL 的情況下永久凍結現有網站——無需修改版 fdev。",
     noKeysTitle: "零私鑰原則：",
@@ -329,7 +329,7 @@ export const TRANSLATIONS = {
   },
   ru: {
     langLabel: "Язык",
-    heroBadge: "CONTENT-ADDRESSED · БЕЗ ПРИВАТНЫХ КЛЮЧЕЙ · СТАНДАРТНЫЙ FDEV",
+    heroBadge: "НАВСЕГДА · НЕИЗМЕНЯЕМО · РАБОТАЕТ СО СТАНДАРТНЫМ FDEV",
     heroTitle: "Публикуйте навсегда неизменяемые сайты в Freenet",
     heroSubtitle: "Создавайте сайты с адресацией по содержимому без ключей подписи или навсегда замораживайте существующие сайты по тому же URL с помощью стандартного fdev — форк не нужен.",
     noKeysTitle: "Политика без приватных ключей:",
@@ -406,7 +406,7 @@ export const TRANSLATIONS = {
   },
   ar: {
     langLabel: "اللغة",
-    heroBadge: "عنونة بالمحتوى · دون مفاتيح خاصة · FDEV القياسي",
+    heroBadge: "دائم · غير قابل للتعديل · يعمل مع FDEV القياسي",
     heroTitle: "انشر مواقع غير قابلة للتعديل نهائياً على Freenet",
     heroSubtitle: "أنشئ مواقع Freenet معنونة بالمحتوى بدون أي مفتاح توقيع، أو جمّد المواقع الحالية نهائياً على نفس الرابط باستخدام fdev القياسي دون الحاجة لنسخة معدلة.",
     noKeysTitle: "سياسة عدم طلب المفاتيح الخاصة:",
@@ -483,7 +483,7 @@ export const TRANSLATIONS = {
   },
   fa: {
     langLabel: "زبان",
-    heroBadge: "آدرس‌دهی محتوایی · بدون کلید خصوصی · FDEV استاندارد",
+    heroBadge: "دائمی · غیرقابل تغییر · سازگار با FDEV استاندارد",
     heroTitle: "انتشار وب‌سایت‌های دائماً تغییرناپذیر در Freenet",
     heroSubtitle: "وب‌سایت‌های محتوامحور بدون هیچ کلید امضایی بسازید یا سایت‌های موجود را روی همان آدرس با fdev استاندارد برای همیشه منجمد کنید — بدون نیاز به نسخه تغییریافته.",
     noKeysTitle: "سیاست صفر کلید خصوصی:",
@@ -560,7 +560,7 @@ export const TRANSLATIONS = {
   },
   es: {
     langLabel: "Idioma",
-    heroBadge: "CONTENT-ADDRESSED · CERO CLAVES PRIVADAS · FDEV ESTÁNDAR",
+    heroBadge: "PERMANENTE · INMODIFICABLE · FUNCIONA CON FDEV ESTÁNDAR",
     heroTitle: "Publica Sitios Web Permanentemente Inmutables en Freenet",
     heroSubtitle: "Crea sitios Freenet direccionados por contenido sin ninguna clave de firma, o congela permanentemente sitios existentes en la misma URL usando fdev estándar — sin fork personalizado.",
     noKeysTitle: "Política de Cero Claves Privadas:",
@@ -637,7 +637,7 @@ export const TRANSLATIONS = {
   },
   "pt-BR": {
     langLabel: "Idioma",
-    heroBadge: "CONTENT-ADDRESSED · ZERO CHAVES PRIVADAS · FDEV PADRÃO",
+    heroBadge: "PERMANENTE · IMUTÁVEL · FUNCIONA COM FDEV PADRÃO",
     heroTitle: "Publique Sites Permanentemente Imutáveis na Freenet",
     heroSubtitle: "Crie sites Freenet endereçados por conteúdo sem nenhuma chave de assinatura, ou congele permanentemente sites existentes na mesma URL usando fdev padrão — sem fork modificado.",
     noKeysTitle: "Política de Zero Chaves Privadas:",
@@ -714,7 +714,7 @@ export const TRANSLATIONS = {
   },
   de: {
     langLabel: "Sprache",
-    heroBadge: "CONTENT-ADDRESSED · KEINE PRIVATEN SCHLÜSSEL · STANDARD-FDEV",
+    heroBadge: "DAUERHAFT · UNVERÄNDERLICH · MIT STANDARD-FDEV",
     heroTitle: "Dauerhaft unveränderliche Websites auf Freenet veröffentlichen",
     heroSubtitle: "Erstelle inhaltsadressierte Freenet-Websites ganz ohne Signaturschlüssel oder friere bestehende Websites unter derselben URL mit Standard-fdev dauerhaft ein — ohne Fork.",
     noKeysTitle: "Keine-Privatschlüssel-Richtlinie:",
@@ -791,7 +791,7 @@ export const TRANSLATIONS = {
   },
   fr: {
     langLabel: "Langue",
-    heroBadge: "ADRESSAGE PAR CONTENU · ZÉRO CLÉ PRIVÉE · FDEV STANDARD",
+    heroBadge: "PERMANENT · INALTÉRABLE · FONCTIONNE AVEC FDEV STANDARD",
     heroTitle: "Publiez des Sites Web Définitivement Immuables sur Freenet",
     heroSubtitle: "Créez des sites Freenet adressés par contenu sans aucune clé de signature, ou gelez définitivement des sites existants à la même URL avec fdev standard — sans fork modifié.",
     noKeysTitle: "Politique Zéro Clé Privée :",
@@ -868,7 +868,7 @@ export const TRANSLATIONS = {
   },
   tr: {
     langLabel: "Dil",
-    heroBadge: "İÇERİK ADRESLİ · SIFIR ÖZEL ANAHTAR · STANDART FDEV",
+    heroBadge: "KALICI · DEĞİŞTİRİLEMEZ · STANDART FDEV İLE ÇALIŞIR",
     heroTitle: "Freenet'te Kalıcı Olarak Değiştirilemez Web Siteleri Yayınlayın",
     heroSubtitle: "Hiç imza anahtarı olmadan içerik adresli Freenet siteleri oluşturun veya mevcut siteleri aynı URL'de standart fdev ile kalıcı olarak dondurun — özel fork gerekmez.",
     noKeysTitle: "Sıfır Özel Anahtar Politikası:",
@@ -945,7 +945,7 @@ export const TRANSLATIONS = {
   },
   uk: {
     langLabel: "Мова",
-    heroBadge: "CONTENT-ADDRESSED · БЕЗ ПРИВАТНИХ КЛЮЧІВ · СТАНДАРТНИЙ FDEV",
+    heroBadge: "НАЗАВЖДИ · НЕЗМІННО · ПРАЦЮЄ ЗІ СТАНДАРТНИМ FDEV",
     heroTitle: "Публікуйте назавжди незмінні вебсайти у Freenet",
     heroSubtitle: "Створюйте сайти з адресацією за вмістом без жодного ключа підпису або назавжди заморожуйте наявні сайти на тому ж URL за допомогою стандартного fdev — без власного форку.",
     noKeysTitle: "Політика нульових приватних ключів:",
@@ -1022,7 +1022,7 @@ export const TRANSLATIONS = {
   },
   ja: {
     langLabel: "言語",
-    heroBadge: "コンテンツ指向 · 秘密鍵ゼロ · 標準 FDEV",
+    heroBadge: "永久保存 · 改ざん不可 · 標準 FDEV で動作",
     heroTitle: "Freenet に永久不変のウェブサイトを公開する",
     heroSubtitle: "署名鍵を一切使わないコンテンツ指向サイトの作成も、既存サイトを同じ URL のまま永久凍結することも、標準の fdev だけで実現できます（独自フォーク不要）。",
     noKeysTitle: "秘密鍵ゼロの方針：",
