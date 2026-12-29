@@ -100,6 +100,8 @@ main {
   border-radius: var(--radius);
   padding: 24px;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .subcard {
@@ -110,6 +112,8 @@ main {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .badge {
@@ -280,6 +284,8 @@ p { margin: 0 0 10px; }
 .code-wrap {
   position: relative;
   margin-top: 6px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 pre, code {
@@ -294,6 +300,7 @@ pre {
   border: 1px solid var(--border);
   border-radius: 10px;
   overflow-x: auto;
+  max-width: 100%;
   font-size: 0.84rem;
   color: #cbd5e1;
   direction: ltr;
@@ -325,6 +332,8 @@ code {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
+  max-width: 100%;
 }
 .kv .k { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .kv .v { font-size: 0.88rem; }
@@ -332,16 +341,18 @@ code {
 
 .guide-grid, .repo-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin-top: 14px;
+  min-width: 0;
 }
 
 .sec-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   margin-top: 14px;
+  min-width: 0;
 }
 
 .steps-list {
@@ -403,5 +414,5 @@ code {
 @media (max-width: 600px) {
   .card { padding: 16px; }
   .subcard { padding: 14px; }
-  .guide-grid, .repo-grid { grid-template-columns: 1fr; }
+  .guide-grid, .repo-grid { grid-template-columns: minmax(0, 1fr); }
 }
