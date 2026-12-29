@@ -14,7 +14,7 @@ Publish **permanently immutable** websites on Freenet using **stock `fdev`** (no
 - **Source code** (Rust CLI, WASM contract, single-file zero-dependency [`freenet-immutable.py`](freenet-immutable.py), and 14-language Freenet web app [`site/`](site/) including [`site/llms.txt`](site/llms.txt)): hosted on **both** Hive and GitHub:
   - **Hive (Freenet):** `hive://EmzTkQsZyjpJASb4RtLkU6XCPcjC7YV6Mw6XBzQLqjUS/freenet-immutable`
   - **GitHub:** `https://github.com/HostFat/freenet-immutable`
-- **Precompiled binaries** (Windows, Linux, macOS + `SHA256SUMS.txt`): built automatically via GitHub Actions and available **only on GitHub Releases** (`https://github.com/HostFat/freenet-immutable/releases`).
+- **Precompiled binaries** (Windows x64, Linux x64 & ARM64, macOS Intel & Apple Silicon + `SHA256SUMS.txt`): built automatically via GitHub Actions and available **only on GitHub Releases** (`https://github.com/HostFat/freenet-immutable/releases`).
 
 ---
 
@@ -31,8 +31,8 @@ python freenet-immutable.py publish-immutable ./dist
 python freenet-immutable.py freeze <CONTRACT_ID> --key <key-name-or-path.toml> --dry-run
 python freenet-immutable.py freeze <CONTRACT_ID> --key <key-name-or-path.toml>
 
-# Optional: export public re-seeding files + zeroize local key after verified readback
-python freenet-immutable.py freeze <CONTRACT_ID> --key <key-name-or-path.toml> --out frozen.state --out-params webapp.parameters --shred-key
+# Optional: verify archived website_contract.wasm, export public re-seeding files + zeroize local key after verified readback
+python freenet-immutable.py freeze <CONTRACT_ID> --key <key-name-or-path.toml> --contract-wasm website_contract.wasm --out frozen.state --out-params webapp.parameters --shred-key
 
 # Inspect any published site (or local .state file)
 python freenet-immutable.py inspect <CONTRACT_ID>

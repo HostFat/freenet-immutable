@@ -210,6 +210,52 @@ def main() -> None:
                 f"{label} inspect missed Ref contracts: {ins.stdout}"
             )
 
+        # 5. Way 2 --contract-wasm re-seeding verification (match succeeds, mismatch aborts)
+        dummy_wasm = tmp / "dummy-website-contract.wasm"
+        dummy_wasm.write_bytes(b"\x00asm\x01\x00\x00\x00fake-ed25519-contract")
+        expected_way2_id, expected_way2_code = mod.derive_contract_id(dummy_wasm.read_bytes(), pk)
+
+        for label, base_cmd in [
+            ("Rust", [str(rust_bin)]),
+            ("Python", [sys.executable, str(PY_CLI)]),
+        ]:
+            ok = subprocess.run(
+                base_cmd + [
+                    "freeze", expected_way2_id,
+                    "--key", str(key_file),
+                    "--dir", str(EXAMPLE_DIR),
+                    "--skip-preflight-get",
+                    "--dry-run",
+                    "--contract-wasm", str(dummy_wasm),
+                ],
+                capture_output=True, text=True, check=True,
+            )
+            assert f"Contract WASM: VERIFIED (CodeHash {expected_way2_code}" in ok.stdout, (
+                f"{label} freeze --contract-wasm verification missing: {ok.stdout}"
+            )
+            bad = subprocess.run(
+                base_cmd + [
+                    "freeze", "WrongContractId1234567890",
+                    "--key", str(key_file),
+                    "--dir", str(EXAMPLE_DIR),
+                    "--skip-preflight-get",
+                    "--dry-run",
+                    "--contract-wasm", str(dummy_wasm),
+                ],
+                capture_output=True, text=True,
+            )
+            assert bad.returncode != 0, f"{label} freeze should fail on mismatched --contract-wasm"
+
+            ins_ok = subprocess.run(
+                base_cmd + [
+                    "inspect", "--state-file", str(rust_frozen),
+                    "--key", str(key_file),
+                    "--contract-wasm", str(dummy_wasm),
+                ],
+                capture_output=True, text=True, check=True,
+            )
+            assert expected_way2_id in ins_ok.stdout, f"{label} inspect offline Way 2 WASM failed: {ins_ok.stdout}"
+
     print("ALL PARITY & CRYPTO CROSS-VERIFICATION TESTS PASSED!")
 
 

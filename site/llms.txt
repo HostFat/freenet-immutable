@@ -15,7 +15,7 @@
   - Hive (Freenet): `hive://EmzTkQsZyjpJASb4RtLkU6XCPcjC7YV6Mw6XBzQLqjUS/freenet-immutable`
   - Hive web UI (relative): `/v1/contract/web/AqiX61ZEVgTVWudkbTqDv8w57vsQ24ZhjytEGVwzas7A/#/h/EmzTkQsZyjpJASb4RtLkU6XCPcjC7YV6Mw6XBzQLqjUS/freenet-immutable`
   - GitHub: `https://github.com/HostFat/freenet-immutable`
-- **Precompiled binaries (Windows, Linux, macOS + `SHA256SUMS.txt`):**
+- **Precompiled binaries (Windows x64, Linux x64/ARM64, macOS Intel/Apple Silicon + `SHA256SUMS.txt`):**
   - Available ONLY on GitHub Releases: `https://github.com/HostFat/freenet-immutable/releases`
 
 ---
@@ -42,7 +42,7 @@ Freezing or publishing immutable sites is irreversible. When acting on behalf of
 
 1. **Always run `--dry-run` first** and show the user the full summary (`Contract ID`, current version -> `4294967295`, archive size, `BLAKE3` hash, `index.html: yes`).
 2. **`freeze` prompts interactively by default** (requires typing the first 8 characters of `<CONTRACT_ID>`). In a non-interactive shell, **wait for explicit user confirmation**, then pass `--yes`.
-3. **NEVER pass `--shred-key` / `--confirm-shred-key`** unless the user explicitly asks to zeroize and delete their local private key file. In interactive mode, `--shred-key` prompts to type `DELETE KEY`; in non-interactive/CI shells, `--confirm-shred-key` is also required alongside `--yes`. Note that `--shred-key` only executes AFTER post-freeze readback verification (`version == 4294967295` + archive hash + HTTP 200) succeeds. **Always archive and verify the public frozen bundle first** (`--out frozen.state --out-params webapp.parameters` plus the exact pinned `website_contract.wasm`, which contain no private key). Especially if the site was originally published with stock `fdev website publish` (where newer `fdev` versions may ship a different `website_contract.wasm`), mathematically verify `Base58(BLAKE3(BLAKE3(website_contract.wasm) || webapp.parameters)) === <CONTRACT_ID>` before shredding the key -- otherwise that bundle cannot recreate the same URL after full network eviction.
+3. **NEVER pass `--shred-key` / `--confirm-shred-key`** unless the user explicitly asks to zeroize and delete their local private key file. In interactive mode, `--shred-key` prompts to type `DELETE KEY`; in non-interactive/CI shells, `--confirm-shred-key` is also required alongside `--yes`. Note that `--shred-key` only executes AFTER post-freeze readback verification (`version == 4294967295` + archive hash + HTTP 200) succeeds. **Always archive and verify the public frozen bundle first** (`--out frozen.state --out-params webapp.parameters` plus the exact pinned `website_contract.wasm`, which contain no private key). Especially if the site was originally published with stock `fdev website publish` (where newer `fdev` versions may ship a different `website_contract.wasm`), pass `--contract-wasm website_contract.wasm` to `freeze` or `inspect --key ...` so the CLI automatically verifies `Base58(BLAKE3(BLAKE3(website_contract.wasm) || webapp.parameters)) === <CONTRACT_ID>` and aborts if it does not match.
 4. **Never ask users to paste or upload private keys into a web browser.** Always handle Way 2 private keys strictly in the local CLI or Python script.
 
 ---
@@ -113,10 +113,10 @@ freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --yes
 # 3. Or freeze with a new final folder (e.g. a redirect/migration page to a Way 1 URL):
 freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --dir ./final-dist --yes
 
-# 4. Optional: save the public re-seeding files (`--out frozen.state --out-params webapp.parameters`) and zeroize/delete the local key AFTER verified readback:
-# Keep `frozen.state` + `webapp.parameters` + the exact pinned `website_contract.wasm` (no private key) so anyone can re-seed after eviction!
+# 4. Optional: verify archived `website_contract.wasm`, save public re-seeding files, and zeroize/delete local key AFTER verified readback:
+# Keep `frozen.state` + `webapp.parameters` + verified `website_contract.wasm` (no private key) so anyone can re-seed after eviction!
 # Interactive mode: `--shred-key` prompts to type `DELETE KEY`. Non-interactive/CI mode: also pass `--yes --confirm-shred-key`.
-freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --out frozen.state --out-params webapp.parameters --yes --shred-key --confirm-shred-key
+freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --contract-wasm website_contract.wasm --out frozen.state --out-params webapp.parameters --yes --shred-key --confirm-shred-key
 ```
 
 ### Inspect Any Published Site (or Local `.state` File)
@@ -128,8 +128,9 @@ python freenet-immutable.py inspect <CONTRACT_ID>
 # If the immutable site was published with `--nonce`, pass the same `--nonce` to verify its Contract ID
 freenet-immutable inspect <CONTRACT_ID> --nonce my-tag
 
-# Optional: also verify Ed25519 signature against a local key
+# Optional: verify Ed25519 signature (and optionally verify an archived website_contract.wasm against <CONTRACT_ID>)
 freenet-immutable inspect <CONTRACT_ID> --key <key-name-or-path.toml>
+freenet-immutable inspect <CONTRACT_ID> --key <key-name-or-path.toml> --contract-wasm website_contract.wasm
 
 # Offline inspection of a .state file
 freenet-immutable inspect --state-file ./site.state

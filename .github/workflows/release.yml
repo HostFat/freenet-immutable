@@ -20,31 +20,42 @@ jobs:
             bin_name: freenet-immutable.exe
             archive_name: freenet-immutable-x86_64-pc-windows-msvc.zip
             archive_kind: zip
+            cross: false
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             bin_name: freenet-immutable
             archive_name: freenet-immutable-x86_64-unknown-linux-gnu.tar.gz
             archive_kind: targz
-          - os: macos-latest
-            target: aarch64-apple-darwin
+            cross: false
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
             bin_name: freenet-immutable
-            archive_name: freenet-immutable-aarch64-apple-darwin.tar.gz
+            archive_name: freenet-immutable-aarch64-unknown-linux-gnu.tar.gz
             archive_kind: targz
+            cross: false
           - os: macos-15-intel
             target: x86_64-apple-darwin
             bin_name: freenet-immutable
             archive_name: freenet-immutable-x86_64-apple-darwin.tar.gz
             archive_kind: targz
+            cross: false
+          - os: macos-15-intel
+            target: aarch64-apple-darwin
+            bin_name: freenet-immutable
+            archive_name: freenet-immutable-aarch64-apple-darwin.tar.gz
+            archive_kind: targz
+            cross: true
 
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
 
       - name: Run unit tests
+        if: ${{ !matrix.cross }}
         run: cargo test --locked
 
       - name: Build release binary
@@ -71,7 +82,7 @@ jobs:
           cp prebuilt/immutable_web_container.wasm dist/pkg/prebuilt/
           tar -czf "dist/${{ matrix.archive_name }}" -C dist/pkg .
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.target }}
           path: dist/${{ matrix.archive_name }}
@@ -81,9 +92,9 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
           merge-multiple: true

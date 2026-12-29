@@ -941,6 +941,17 @@ def cmd_inspect(args: argparse.Namespace) -> None:
             else:
                 print(f"Signature:     INVALID for {key_path}")
                 raise SystemExit(1)
+            if args.contract_wasm:
+                wasm_bytes = Path(args.contract_wasm).read_bytes()
+                derived_id, code_hash = derive_contract_id(wasm_bytes, pk)
+                if args.contract_id:
+                    if derived_id == args.contract_id:
+                        print(f"Contract WASM: VERIFIED (CodeHash {code_hash} + verifying key derive {args.contract_id})")
+                    else:
+                        print(f"Contract WASM: MISMATCH (CodeHash {code_hash} derives {derived_id}, expected {args.contract_id})")
+                        raise SystemExit(1)
+                else:
+                    print(f"Derived ID:    {derived_id} (CodeHash {code_hash})")
         else:
             print("Signature:     N/A (not an Ed25519-signed web container)")
 
@@ -1046,6 +1057,16 @@ def cmd_freeze(args: argparse.Namespace) -> None:
     sk = load_signing_key(key_path)
     pk = ed25519_public_key(sk)
 
+    verified_wasm_code_hash: Optional[str] = None
+    if args.contract_wasm:
+        wasm_bytes = Path(args.contract_wasm).read_bytes()
+        derived_id, code_hash = derive_contract_id(wasm_bytes, pk)
+        if derived_id != args.contract_id:
+            raise SystemExit(
+                f"Error: Contract WASM mismatch: {args.contract_wasm} (CodeHash {code_hash}) + verifying key derives {derived_id}, expected {args.contract_id}! Refusing to proceed with an unverified re-seeding WASM."
+            )
+        verified_wasm_code_hash = code_hash
+
     live_parsed: Optional[Dict[str, Any]] = None
     if args.skip_preflight_get:
         if not args.dir:
@@ -1092,6 +1113,8 @@ def cmd_freeze(args: argparse.Namespace) -> None:
     print()
     print("================ FREEZE SUMMARY ================")
     print(f"Contract ID:   {args.contract_id}")
+    if verified_wasm_code_hash:
+        print(f"Contract WASM: VERIFIED (CodeHash {verified_wasm_code_hash} matches Contract ID)")
     print(f"Key file:      {key_path}")
     print(f"Source:        {source_desc}")
     if live_parsed is not None:
@@ -1212,6 +1235,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_frz.add_argument("--dry-run", action="store_true", help="Validate locally without updating network")
     p_frz.add_argument("--out", "-o", help="Save generated frozen state file to this path")
     p_frz.add_argument("--out-params", help="Save the 32-byte Ed25519 verifying key parameters (for re-seeding after --shred-key)")
+    p_frz.add_argument("--contract-wasm", help="Archived website_contract.wasm to verify mathematically against <CONTRACT_ID> before freezing/shredding")
     p_frz.add_argument("--skip-preflight-get", action="store_true", help="Skip fetching current live state")
     p_frz.add_argument("--skip-http-check", action="store_true", help="Skip HTTP 200 gateway check")
     p_frz.add_argument("--yes", action="store_true", help="Skip interactive freeze confirmation prompt")

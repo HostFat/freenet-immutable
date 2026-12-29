@@ -126,6 +126,10 @@ enum Commands {
         #[arg(long)]
         out_params: Option<PathBuf>,
 
+        /// Optional archived website_contract.wasm to verify mathematically against <CONTRACT_ID> before freezing/shredding
+        #[arg(long)]
+        contract_wasm: Option<PathBuf>,
+
         /// Skip fetching & verifying the existing on-network state before freezing
         #[arg(long)]
         skip_preflight_get: bool,
@@ -199,6 +203,7 @@ fn main() -> Result<()> {
             dry_run,
             out,
             out_params,
+            contract_wasm,
             skip_preflight_get,
             skip_http_check,
             yes,
@@ -214,6 +219,7 @@ fn main() -> Result<()> {
                 dry_run,
                 out,
                 out_params,
+                contract_wasm,
                 skip_preflight_get,
                 skip_http_check,
                 yes,
@@ -241,6 +247,7 @@ struct FreezeArgs {
     dry_run: bool,
     out: Option<PathBuf>,
     out_params: Option<PathBuf>,
+    contract_wasm: Option<PathBuf>,
     skip_preflight_get: bool,
     skip_http_check: bool,
     yes: bool,
@@ -380,6 +387,27 @@ fn cmd_inspect(
                     Err(e) => {
                         println!("Signature:     INVALID for {} ({e})", key_path.display());
                         bail!("Signature mismatch");
+                    }
+                }
+                if let Some(wasm_path) = contract_wasm {
+                    let wasm_bytes = fs::read(wasm_path).with_context(|| {
+                        format!("Failed to read contract WASM at {}", wasm_path.display())
+                    })?;
+                    let (derived_id, code_hash) =
+                        derive_contract_id(&wasm_bytes, &sk.verifying_key().to_bytes());
+                    if let Some(id) = contract_id {
+                        if derived_id == id {
+                            println!(
+                                "Contract WASM: VERIFIED (CodeHash {code_hash} + verifying key derive {id})"
+                            );
+                        } else {
+                            println!(
+                                "Contract WASM: MISMATCH (CodeHash {code_hash} derives {derived_id}, expected {id})"
+                            );
+                            bail!("Contract WASM does not match contract ID {id}");
+                        }
+                    } else {
+                        println!("Derived ID:    {derived_id} (CodeHash {code_hash})");
                     }
                 }
             }
@@ -552,6 +580,26 @@ fn cmd_freeze(opts: &FdevOptions, gateway: &str, args: FreezeArgs) -> Result<()>
     let signing_key = load_signing_key(&key_path)?;
     let verifying_key = signing_key.verifying_key();
 
+    // Optional mathematical verification of archived website_contract.wasm before freezing / shredding key
+    let verified_wasm_info = if let Some(ref wasm_path) = args.contract_wasm {
+        let wasm_bytes = fs::read(wasm_path).with_context(|| {
+            format!("Failed to read contract WASM at {}", wasm_path.display())
+        })?;
+        let (derived_id, code_hash) = derive_contract_id(&wasm_bytes, &verifying_key.to_bytes());
+        if derived_id != args.contract_id {
+            bail!(
+                "Contract WASM mismatch: {} (CodeHash {}) + verifying key derives {}, expected {}! Refusing to proceed with an unverified re-seeding WASM.",
+                wasm_path.display(),
+                code_hash,
+                derived_id,
+                args.contract_id
+            );
+        }
+        Some(code_hash)
+    } else {
+        None
+    };
+
     // Step 1: Preflight fetch of current live state (unless explicitly skipped)
     let live_state = if args.skip_preflight_get {
         if args.dir.is_none() {
@@ -630,6 +678,9 @@ fn cmd_freeze(opts: &FdevOptions, gateway: &str, args: FreezeArgs) -> Result<()>
     println!();
     println!("================ FREEZE SUMMARY ================");
     println!("Contract ID:   {}", args.contract_id);
+    if let Some(ref code_hash) = verified_wasm_info {
+        println!("Contract WASM: VERIFIED (CodeHash {code_hash} matches Contract ID)");
+    }
     println!("Key file:      {}", key_path.display());
     println!("Source:        {source_desc}");
     if let Some(ref live) = live_state {
