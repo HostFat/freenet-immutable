@@ -1,0 +1,169 @@
+# freenet-immutable — AI Agent & Developer Handbook
+
+> Plain-text, zero-JS operational reference for AI agents and developers helping users
+> publish permanently immutable websites on Freenet or freeze existing sites using stock `fdev`.
+
+## 1. Canonical Identifiers & Repositories
+
+- **License:** `LGPL-3.0-only`
+- **This guide site (Freenet):** `/v1/contract/web/C4PHBdjd31UeNS6LCbBAC69wcCrJpxovNi3t4HihJ6p6/`
+- **Live immutable example (`examples/hello-immutable/`):** `/v1/contract/web/9MSy8qhSUWGXvGfPZsjH1WJhSiN8F2GJnzmmmEVaTGk9/`
+- **Immutable contract WASM (`prebuilt/immutable_web_container.wasm`):**
+  - Relative URL on this site: `./assets/immutable_web_container.wasm`
+  - Verified `CodeHash` (Base58 Bitcoin alphabet, `BLAKE3(wasm)`): `HTspBU1eHTeGYqVndGucSQ4ZHnGb1Wv5b6bxWNiqPHH6`
+- **Source code (Rust CLI, WASM contract, zero-dep `freenet-immutable.py`, 14-language site):**
+  - Hive (Freenet): `hive://EmzTkQsZyjpJASb4RtLkU6XCPcjC7YV6Mw6XBzQLqjUS/freenet-immutable`
+  - Hive web UI (relative): `/v1/contract/web/AqiX61ZEVgTVWudkbTqDv8w57vsQ24ZhjytEGVwzas7A/#/h/EmzTkQsZyjpJASb4RtLkU6XCPcjC7YV6Mw6XBzQLqjUS/freenet-immutable`
+  - GitHub: `https://github.com/HostFat/freenet-immutable`
+- **Precompiled binaries (Windows, Linux, macOS + `SHA256SUMS.txt`):**
+  - Available ONLY on GitHub Releases: `https://github.com/HostFat/freenet-immutable/releases`
+
+---
+
+## 2. Prerequisites & Local Key Paths
+
+- **Running local Freenet node** reachable at `127.0.0.1:7509` (default; customizable via `--gateway` / `--address`).
+- **Stock `fdev`** installed in `PATH` (no modified/forked `fdev` is needed; keep `fdev` version aligned with the local `freenet` node).
+- **Tool choice (choose one):**
+  1. **Rust binary (`freenet-immutable` / `freenet-immutable.exe`)** — download from GitHub Releases or `cargo build --release`.
+  2. **Single-file Python 3 script (`freenet-immutable.py`)** — zero `pip install`, pure Python 3 stdlib; requires `prebuilt/immutable_web_container.wasm` next to the script (or passed via `--contract-wasm`) for Way 1 / immutable inspect.
+  3. **Browser WASM packager** — on this page (or downloaded as a standalone offline `freenet-immutable-packager.html` that runs on `file:///`). For Way 1 only (never touches private keys).
+- **Default `fdev website` signing key locations (needed only for Way 2 `freeze`):**
+  - Windows: `%APPDATA%\freenet\website-keys\<name>.toml`
+  - Linux: `$XDG_CONFIG_HOME/freenet/website-keys/<name>.toml` or `~/.config/freenet/website-keys/<name>.toml`
+  - macOS: `~/Library/Application Support/freenet/website-keys/<name>.toml`
+- **Supported key file formats:** `[keys].signing_key` in 64-char hex (`fdev website init`), raw Base58 (`web-container-tool`), or `river:v1:sk:<base58>`.
+
+---
+
+## 3. Agent Safety Protocol (CRITICAL for Non-Interactive Shells)
+
+Freezing or publishing immutable sites is irreversible. When acting on behalf of a user:
+
+1. **Always run `--dry-run` first** and show the user the full summary (`Contract ID`, current version -> `4294967295`, archive size, `BLAKE3` hash, `index.html: yes`).
+2. **`freeze` prompts interactively by default** (requires typing the first 8 characters of `<CONTRACT_ID>`). In a non-interactive shell, **wait for explicit user confirmation**, then pass `--yes`.
+3. **NEVER pass `--shred-key` / `--confirm-shred-key`** unless the user explicitly asks to zeroize and delete their local private key file. Note that `--shred-key` only executes AFTER post-freeze readback verification (`version == 4294967295` + archive hash + HTTP 200) succeeds.
+4. **Never ask users to paste or upload private keys into a web browser.** Always handle Way 2 private keys strictly in the local CLI or Python script.
+
+---
+
+## 4. Exact Command Reference
+
+### Way 1 — Publish a Natively Immutable Site (New URL, Zero Private Keys)
+
+Use when creating a new site or migrating to a new URL. Assets inside `<DIR>` MUST use relative paths (`./app.js`, `./style.css`) — a content-addressed site cannot hardcode its own Contract ID (circular hash dependency). Linking to *other* Freenet sites via `/v1/contract/web/<OTHER_ID>/` is completely fine.
+
+```bash
+# Dry-run (computes deterministic Contract ID without touching the node)
+freenet-immutable publish-immutable ./dist --dry-run
+python freenet-immutable.py publish-immutable ./dist --dry-run
+
+# Publish via stock `fdev publish` + automatic readback & HTTP 200 check
+freenet-immutable publish-immutable ./dist
+python freenet-immutable.py publish-immutable ./dist
+```
+
+Low-level stock `fdev` equivalent (used when exporting `site.state` + `site.params` from `--dry-run --out-state ... --out-params ...` or from the browser/offline HTML packager):
+
+```bash
+fdev publish --code immutable_web_container.wasm --parameters site.params contract --state site.state
+```
+
+### Way 2 — Freeze an Existing Ed25519 Site at the Same URL (`u32::MAX`)
+
+Use when an existing `fdev website` site must keep its existing URL.
+
+```bash
+# 1. Dry-run preflight (verifies key matches live signature on network!)
+freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --dry-run
+
+# 2. Freeze exact live content already on the network (no rebuild needed):
+freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --yes
+
+# 3. Or freeze with a new final folder (e.g. a redirect page to a Way 1 URL):
+freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --dir ./final-dist --yes
+
+# 4. Optional: zeroize & delete local key file ONLY after verified readback:
+freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --yes --shred-key --confirm-shred-key
+```
+
+### Inspect Any Published Site (or Local `.state` File)
+
+```bash
+freenet-immutable inspect <CONTRACT_ID>
+python freenet-immutable.py inspect <CONTRACT_ID>
+
+# Optional: also verify Ed25519 signature against a local key
+freenet-immutable inspect <CONTRACT_ID> --key <key-name-or-path.toml>
+
+# Offline inspection of a .state file
+freenet-immutable inspect --state-file ./site.state
+```
+
+Possible statuses:
+- `MUTABLE` — standard Ed25519 web container with `version < 4294967295`.
+- `FROZEN` — standard Ed25519 web container at `version == 4294967295` (`u32::MAX`); updates rejected while hosted.
+- `IMMUTABLE (VERIFIED)` — cryptographically verified `Contract ID == Base58(BLAKE3(CodeHash(immutable_wasm) || BLAKE3(state)))`; zero signing keys exist.
+
+---
+
+## 5. Migrating an Existing Site to a New Immutable URL (Way 1 + Way 2)
+
+If the site already exists and the owner is willing to move users to a new permanent URL:
+1. Publish the site to a new URL with **Way 1** (`publish-immutable`) and verify HTTP 200.
+2. Create a minimal redirect folder (`./redirect/index.html`) using Freenet's sandboxed iframe `postMessage` navigation:
+   ```html
+   <!doctype html>
+   <meta charset="utf-8">
+   <script>
+   const target = "/v1/contract/web/<NEW_IMMUTABLE_ID>/" + location.search + location.hash;
+   let framed; try { framed = window.parent !== window; } catch { framed = true; }
+   if (framed) window.parent.postMessage({ __freenet_shell__: true, type: "navigate", href: target }, "*");
+   else window.location.replace(target);
+   </script>
+   <noscript><a href="/v1/contract/web/<NEW_IMMUTABLE_ID>/">Open immutable site</a></noscript>
+   ```
+3. **Freeze the old URL with that redirect using Way 2 (`u32::MAX`)**:
+   ```bash
+   freenet-immutable freeze <OLD_CONTRACT_ID> --key <old-key> --dir ./redirect
+   ```
+   This prevents the old redirect link from being hijacked later while it remains shared on the network, while the new Way 1 URL stays independently immutable forever.
+
+---
+
+## 6. Binary Specification & Compatibility Notes
+
+- **Freenet WebApp state framing** (hard ceiling: 50 MiB total state, zero trailing bytes):
+  `[metadata_len: u64 BE][metadata_cbor][web_len: u64 BE][webapp_tar_xz]`
+- **Way 1 (`immutable-web-container`):**
+  - `metadata_cbor`: 20 bytes = CBOR map `{"immutable": true, "format": 1}` (`A2 69 "immutable" F5 66 "format" 01`).
+  - `parameters`: `>= 32` bytes where `parameters[0..32] == BLAKE3(state)` (optional trailing vanity nonce allowed).
+  - `ContractInstanceId`: `Base58(BLAKE3(BLAKE3(immutable_web_container.wasm) || parameters))`.
+  - Merge laws: 2-element semilattice `{ empty, S }` (verified with `fdev verify-merge`: 0 violations, 0 inconclusive).
+- **Way 2 (standard Ed25519 web container frozen at `u32::MAX`):**
+  - `metadata_cbor`: CBOR map `{"version": 4294967295, "signature": [u8; 64]}`.
+  - Signed message: `4294967295u32.to_be_bytes() || webapp_tar_xz`.
+  - Pushed via `fdev execute update --as-state <CONTRACT_ID> <frozen.state>` (`--as-state` is mandatory!).
+- **XZ encoder parity note:**
+  - Rust CLI (`xz2` / C `liblzma`) and `freenet-immutable.py` (`lzma` stdlib / C `liblzma`) produce **100% bit-for-bit identical** `.tar.xz`, `.state`, `.params`, and `ContractInstanceId`.
+  - The browser WASM packager (`lzma-rust2`, pure Rust XZ) produces 100% standard Freenet-compatible `.tar.xz`, but its compressed byte stream may differ slightly from C `liblzma` and thus derive a distinct (equally valid and permanent) Contract ID.
+
+---
+
+## 7. Threat Model & Real Guarantees
+
+- **Way 1 (always)** and **Way 2 (`u32::MAX`, while the site remains shared on the network)**: neither legal compulsion nor physical force or threats against the author can modify the site at that URL — under Freenet's protocol, the only way to alter it would be to change Freenet's own rules.
+- **Way 2 eviction caveat:** if all peers evict a Way 2 contract (0 copies left), someone still holding the old private key could publish a new `v1` to that URL. Use `--shred-key` or migrate to Way 1.
+- **Trust boundary:** guarantees hold when accessing through your own local Freenet node (which verifies the WASM contract), not through an untrusted third-party web gateway. Distinguish *immutability* (cannot be modified) from *availability* (unused content can be evicted unless seeded/visited).
+
+---
+
+## 8. Optional Attribution Link for Immutable Sites
+
+If you publish an immutable or frozen site with this method, consider adding an optional footer link so visitors can learn how it works and verify it:
+
+```html
+<a href="/v1/contract/web/C4PHBdjd31UeNS6LCbBAC69wcCrJpxovNi3t4HihJ6p6/" target="_blank" rel="noopener noreferrer">
+  Immutable Freenet Site (how it works &amp; verify)
+</a>
+```

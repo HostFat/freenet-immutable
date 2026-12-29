@@ -92,6 +92,9 @@ export const TRANSLATIONS = {
     footerLicense: "Licensed under GNU LGPL-3.0-only",
     footerCodeHash: "Contract CodeHash:",
     footerAuthor: "Author / Source:",
+    footerAiGuide: "AI Agent Guide (llms.txt)",
+    shareTitle: "Optional: Link This Guide on Your Immutable Site",
+    shareDesc: "If you publish an immutable or frozen site using this method, consider adding a small link to this Freenet guide in your footer so visitors can see how it works, verify your site, and publish immutable sites themselves:",
   },
   it: {
     langLabel: "Lingua",
@@ -166,6 +169,9 @@ export const TRANSLATIONS = {
     footerLicense: "Rilasciato con licenza GNU LGPL-3.0-only",
     footerCodeHash: "CodeHash Contratto:",
     footerAuthor: "Autore / Sorgente:",
+    footerAiGuide: "Guida per Agenti AI (llms.txt)",
+    shareTitle: "Opzionale: Segnala Questa Guida sul Tuo Sito Immutabile",
+    shareDesc: "Se pubblichi un sito immutabile o congelato con questo metodo, valuta di aggiungere nel footer un piccolo link a questa guida su Freenet, così altri visitatori possano scoprire come funziona, verificare il tuo sito e fare lo stesso:",
   },
   "zh-CN": {
     langLabel: "语言",
@@ -240,6 +246,9 @@ export const TRANSLATIONS = {
     footerLicense: "基于 GNU LGPL-3.0-only 许可",
     footerCodeHash: "合约 CodeHash：",
     footerAuthor: "作者 / 源码：",
+    footerAiGuide: "AI 代理指南 (llms.txt)",
+    shareTitle: "可选：在你的不可变网站上链接本指南",
+    shareDesc: "如果你使用本方法发布了不可变或已冻结的网站，建议在页脚添加一个指向本 Freenet 指南的小链接，方便访客了解原理、验证你的网站并学习如何操作：",
   },
   "zh-TW": {
     langLabel: "語言",
@@ -314,6 +323,9 @@ export const TRANSLATIONS = {
     footerLicense: "採用 GNU LGPL-3.0-only 授權",
     footerCodeHash: "合約 CodeHash：",
     footerAuthor: "作者 / 原始碼：",
+    footerAiGuide: "AI 代理指南 (llms.txt)",
+    shareTitle: "可選：在你的不可變網站上連結本指南",
+    shareDesc: "如果你使用本方法發佈了不可變或已凍結的網站，建議在頁尾加入指向本 Freenet 指南的小連結，讓訪客了解原理、驗證你的網站並學習如何操作：",
   },
   ru: {
     langLabel: "Язык",
@@ -388,6 +400,9 @@ export const TRANSLATIONS = {
     footerLicense: "Лицензия GNU LGPL-3.0-only",
     footerCodeHash: "CodeHash контракта:",
     footerAuthor: "Автор / Исходный код:",
+    footerAiGuide: "Руководство для ИИ-агентов (llms.txt)",
+    shareTitle: "Опционально: добавьте ссылку на это руководство на своём сайте",
+    shareDesc: "Если вы опубликовали неизменяемый или замороженный сайт этим способом, добавьте в подвал небольшую ссылку на это руководство в Freenet, чтобы посетители могли узнать, как это работает, и проверить сайт:",
   },
   ar: {
     langLabel: "اللغة",
@@ -462,6 +477,9 @@ export const TRANSLATIONS = {
     footerLicense: "مرخّص بموجب GNU LGPL-3.0-only",
     footerCodeHash: "بصمة شيفرة العقد:",
     footerAuthor: "المؤلف / المصدر:",
+    footerAiGuide: "دليل وكلاء الذكاء الاصطناعي (llms.txt)",
+    shareTitle: "اختياري: أضف رابطاً لهذا الدليل في موقعك غير القابل للتعديل",
+    shareDesc: "إذا نشرت موقعاً غير قابل للتعديل أو مجمّداً بهذه الطريقة، يُستحسن إضافة رابط صغير في التذييل إلى هذا الدليل على Freenet ليتعرف الزوار على الطريقة ويتحققوا من موقعك:",
   },
   fa: {
     langLabel: "زبان",
@@ -536,6 +554,9 @@ export const TRANSLATIONS = {
     footerLicense: "تحت مجوز GNU LGPL-3.0-only",
     footerCodeHash: "هش کد قرارداد:",
     footerAuthor: "نویسنده / منبع:",
+    footerAiGuide: "راهنمای عامل‌های هوش مصنوعی (llms.txt)",
+    shareTitle: "اختیاری: لینک به این راهنما در سایت تغییرناپذیر شما",
+    shareDesc: "اگر با این روش سایتی تغییرناپذیر یا منجمد منتشر کردید، پیشنهاد می‌شود لینک کوچکی در پاورقی به این راهنمای Freenet بگذارید تا دیگران با این روش آشنا شوند و سایت شما را بررسی کنند:",
   },
   es: {
     langLabel: "Idioma",
@@ -610,6 +631,9 @@ export const TRANSLATIONS = {
     footerLicense: "Licenciado bajo GNU LGPL-3.0-only",
     footerCodeHash: "CodeHash del Contrato:",
     footerAuthor: "Autor / Fuente:",
+    footerAiGuide: "Guía para Agentes IA (llms.txt)",
+    shareTitle: "Opcional: Enlaza Esta Guía en Tu Sitio Inmutable",
+    shareDesc: "Si publicas un sitio inmutable o congelado con este método, considera añadir un pequeño enlace a esta guía en Freenet en el pie de página para que otros puedan saber cómo funciona y verificar tu sitio:",
   },
   "pt-BR": {
     langLabel: "Idioma",
@@ -684,6 +708,9 @@ export const TRANSLATIONS = {
     footerLicense: "Licenciado sob GNU LGPL-3.0-only",
     footerCodeHash: "CodeHash do Contrato:",
     footerAuthor: "Autor / Código-fonte:",
+    footerAiGuide: "Guia para Agentes de IA (llms.txt)",
+    shareTitle: "Opcional: Adicione um Link para Este Guia no Seu Site Imutável",
+    shareDesc: "Se você publicar um site imutável ou congelado usando este método, considere colocar um pequeno link no rodapé para este guia na Freenet para que outros descubram como funciona e verifiquem seu site:",
   },
   de: {
     langLabel: "Sprache",
@@ -758,6 +785,9 @@ export const TRANSLATIONS = {
     footerLicense: "Lizenziert unter GNU LGPL-3.0-only",
     footerCodeHash: "Contract CodeHash:",
     footerAuthor: "Autor / Quelle:",
+    footerAiGuide: "Leitfaden für KI-Agenten (llms.txt)",
+    shareTitle: "Optional: Verlinke diese Anleitung auf deiner unveränderlichen Website",
+    shareDesc: "Wenn du eine unveränderliche oder eingefrorene Website mit dieser Methode veröffentlichst, füge gern einen kleinen Link zu dieser Freenet-Anleitung im Footer hinzu, damit Besucher erfahren, wie es funktioniert und deine Seite prüfen können:",
   },
   fr: {
     langLabel: "Langue",
@@ -832,6 +862,9 @@ export const TRANSLATIONS = {
     footerLicense: "Sous licence GNU LGPL-3.0-only",
     footerCodeHash: "CodeHash du Contrat :",
     footerAuthor: "Auteur / Source :",
+    footerAiGuide: "Guide pour Agents IA (llms.txt)",
+    shareTitle: "Optionnel : Ajoutez un lien vers ce guide sur votre site immuable",
+    shareDesc: "Si vous publiez un site immuable ou gelé avec cette méthode, pensez à ajouter un petit lien vers ce guide Freenet en pied de page afin que d'autres puissent découvrir la méthode et vérifier votre site :",
   },
   tr: {
     langLabel: "Dil",
@@ -906,6 +939,9 @@ export const TRANSLATIONS = {
     footerLicense: "GNU LGPL-3.0-only lisansı altındadır",
     footerCodeHash: "Sözleşme CodeHash:",
     footerAuthor: "Yazar / Kaynak:",
+    footerAiGuide: "Yapay Zeka Ajan Rehberi (llms.txt)",
+    shareTitle: "İsteğe Bağlı: Değiştirilemez Sitenizde Bu Rehbere Bağlantı Verin",
+    shareDesc: "Bu yöntemle değiştirilemez veya dondurulmuş bir site yayınladıysanız, ziyaretçilerin yöntemi öğrenmesi ve sitenizi doğrulaması için alt bilgiye bu Freenet rehberine küçük bir bağlantı eklemeyi düşünebilirsiniz:",
   },
   uk: {
     langLabel: "Мова",
@@ -980,6 +1016,9 @@ export const TRANSLATIONS = {
     footerLicense: "Ліцензія GNU LGPL-3.0-only",
     footerCodeHash: "CodeHash контракту:",
     footerAuthor: "Автор / Джерело:",
+    footerAiGuide: "Посібник для ШІ-агентів (llms.txt)",
+    shareTitle: "Опційно: додайте посилання на цей посібник на своєму незмінному сайті",
+    shareDesc: "Якщо ви опублікували незмінний або заморожений сайт цим способом, додайте в підвал невелике посилання на цей посібник у Freenet, щоб відвідувачі могли дізнатися про метод і перевірити ваш сайт:",
   },
   ja: {
     langLabel: "言語",
@@ -1054,5 +1093,8 @@ export const TRANSLATIONS = {
     footerLicense: "GNU LGPL-3.0-only ライセンス",
     footerCodeHash: "コントラクト CodeHash：",
     footerAuthor: "作者 / ソース：",
+    footerAiGuide: "AI エージェント向けガイド (llms.txt)",
+    shareTitle: "任意：不変サイトにこのガイドへのリンクを掲載する",
+    shareDesc: "この方法で不変サイトや凍結サイトを公開した場合、訪問者が仕組みを理解しサイトを検証できるよう、フッターにこの Freenet ガイドへの小さなリンクを掲載することをおすすめします：",
   },
 };

@@ -352,6 +352,8 @@ code {
   text-align: center;
   font-size: 0.88rem;
 }
+.footer a { color: var(--accent); text-decoration: none; }
+.footer a:hover { text-decoration: underline; }
 
 @media (max-width: 600px) {
   .card { padding: 16px; }

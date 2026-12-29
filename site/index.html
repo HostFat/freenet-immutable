@@ -238,6 +238,19 @@ else window.location.replace(target);
       </div>
     </section>
 
+    <section class="card" id="share-section">
+      <h2 data-i18n="shareTitle">Optional: Link This Guide on Your Immutable Site</h2>
+      <p class="muted" data-i18n="shareDesc">
+        If you publish an immutable or frozen site using this method, consider adding a small link to this Freenet guide in your footer so visitors can see how it works, verify your site, and publish immutable sites themselves:
+      </p>
+      <div class="code-wrap">
+        <pre id="cmd-share-badge">&lt;a href="/v1/contract/web/C4PHBdjd31UeNS6LCbBAC69wcCrJpxovNi3t4HihJ6p6/" target="_blank" rel="noopener noreferrer"&gt;
+  Immutable Freenet Site (how it works &amp; verify)
+&lt;/a&gt;</pre>
+        <button class="btn btn-copy" type="button" data-copy-target="cmd-share-badge" data-i18n="copyBtn">Copy</button>
+      </div>
+    </section>
+
     <section class="card" id="downloads-section">
       <h2 data-i18n="downloadsTitle">Source Code &amp; Precompiled Binaries</h2>
       <div class="alert alert-info" data-i18n="distNotice">
@@ -265,7 +278,7 @@ else window.location.replace(target);
             Same source code mirror plus automated Windows, Linux, and macOS release binaries with SHA256/BLAKE3 checksums.
           </p>
           <div class="code-wrap">
-            <pre id="gh-repo-text"></pre>
+            <pre id="gh-repo-text">git clone github.com/HostFat/freenet-immutable.git</pre>
             <button class="btn btn-copy" type="button" data-copy-target="gh-repo-text" data-i18n="copyBtn">Copy</button>
           </div>
           <div class="btn-row">
@@ -283,7 +296,8 @@ else window.location.replace(target);
       <span data-i18n="footerCodeHash">Contract CodeHash:</span> <code>HTspBU1eHTeGYqVndGucSQ4ZHnGb1Wv5b6bxWNiqPHH6</code>
     </p>
     <p class="muted small">
-      <span data-i18n="footerAuthor">Author / Source:</span> <code>HostFat/freenet-immutable</code> (Hive &amp; GitHub)
+      <span data-i18n="footerAuthor">Author / Source:</span> <code>HostFat/freenet-immutable</code> (Hive &amp; GitHub) ·
+      <a href="./llms.txt" target="_blank" rel="noopener noreferrer" data-i18n="footerAiGuide">AI Agent Guide (llms.txt)</a>
     </p>
   </footer>
 
