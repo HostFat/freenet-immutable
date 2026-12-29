@@ -57,7 +57,7 @@
         <article class="subcard">
           <h3 data-i18n="secLimitsTitle">Local Node Verification &amp; Availability</h3>
           <p class="muted small" data-i18n="secLimitsBody">
-            These guarantees hold when visiting via your own local Freenet node (which verifies the WASM contract); an untrusted remote web gateway could still lie. Also distinguish immutability (cannot be modified) from availability: unused sites can be evicted from caches unless seeded or visited.
+            These guarantees hold when visiting /v1/contract/web/&lt;ID&gt;/ directly via your own local Freenet node (which verifies the WASM contract); an untrusted remote web gateway could still lie, and custom DNS domains (_freenet TXT records) remain mutable and seizable via their registrar. Also distinguish immutability (cannot be modified) from availability: unused sites can be evicted from caches unless seeded or visited.
           </p>
         </article>
         <article class="subcard">
@@ -178,6 +178,9 @@ python freenet-immutable.py publish-immutable examples/hello-immutable --dry-run
           <p class="muted small" data-i18n="way1RuntimeNote">
             dApp tip: if your app needs its own Contract ID (e.g. for a delegate), read it at runtime from window.location.pathname (/v1/contract/web/&lt;ID&gt;/) instead of bundling a static webapp-id.txt file.
           </p>
+          <p class="muted small" data-i18n="way1MultiNote">
+            Multi-container &amp; SPA bundlers: avoid Contract-ID --base-path (use relative paths like ./assets/ and hash routing #/...), disable self-update/Subscribe polling, and if your app loads scripts or WASM chunks from other web containers, publish all child containers with Way 1 first (bottom-up) so the entire graph is immutable.
+          </p>
           <div class="code-wrap">
             <pre id="cmd-way1"># Dry-run (computes permanent URL without publishing)
 freenet-immutable publish-immutable ./dist --dry-run
@@ -207,10 +210,13 @@ freenet-immutable freeze &lt;CONTRACT_ID&gt; --key "%APPDATA%\my-app\web-contain
 # Or freeze with a final folder (e.g. redirect page to a Way 1 URL):
 freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name-or-path.toml&gt; --dir ./dist
 
-# Optional: zeroize &amp; delete local key AFTER verified readback:
-freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name-or-path.toml&gt; --shred-key</pre>
+# Optional: save public frozen.state &amp; zeroize/delete local key AFTER verified readback:
+freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name-or-path.toml&gt; --out frozen.state --shred-key</pre>
             <button class="btn btn-copy" type="button" data-copy-target="cmd-way2" data-i18n="copyBtn">Copy</button>
           </div>
+          <p class="muted small" data-i18n="way2BundleNote">
+            Before using --shred-key, archive the public frozen bundle (frozen.state + webapp.parameters + the exact pinned website_contract.wasm — contains no private key) so anyone can still re-seed the exact u32::MAX state if all peers ever evict it.
+          </p>
         </article>
 
         <article class="subcard">
@@ -238,12 +244,15 @@ python freenet-immutable.py inspect &lt;CONTRACT_ID&gt;</pre>
             <li data-i18n="migrateStep3">Freeze that redirect on the old URL with Way 2 (u32::MAX, optionally --shred-key): while the old redirect remains shared on the network, nobody can alter where old bookmarks point, and the new Way 1 URL stays independently immutable forever.</li>
           </ol>
           <p class="muted small" data-i18n="migrateDataNote">
-            For dApps: separate Freenet data contracts (posts, votes, rooms) remain completely intact and readable from the new Way 1 URL; only browser-local state or delegate preferences start fresh on the new URL.
+            For dApps: separate Freenet data contracts (posts, votes, rooms) remain completely intact and readable from the new Way 1 URL. Local state lives in delegates (localStorage/IndexedDB are unavailable in Freenet's sandboxed iframe): empty-parameter delegates with unchanged WASM keep their state on the local node, while webapp-ID-scoped delegates start fresh (offer export or seed-phrase backup first).
           </p>
           <div class="code-wrap">
             <pre id="cmd-redirect">&lt;!-- index.html placed on the OLD URL before running `freeze --dir ./redirect` --&gt;
 &lt;script&gt;
-const target = "/v1/contract/web/&lt;NEW_IMMUTABLE_ID&gt;/" + location.search + location.hash;
+const p = new URLSearchParams(location.search);
+p.delete("__sandbox");
+const qs = p.toString();
+const target = "/v1/contract/web/&lt;NEW_IMMUTABLE_ID&gt;/" + (qs ? "?" + qs : "") + location.hash;
 let framed; try { framed = window.parent !== window; } catch { framed = true; }
 if (framed) window.parent.postMessage({ __freenet_shell__: true, type: "navigate", href: target }, "*");
 else window.location.replace(target);

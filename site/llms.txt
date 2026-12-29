@@ -42,7 +42,7 @@ Freezing or publishing immutable sites is irreversible. When acting on behalf of
 
 1. **Always run `--dry-run` first** and show the user the full summary (`Contract ID`, current version -> `4294967295`, archive size, `BLAKE3` hash, `index.html: yes`).
 2. **`freeze` prompts interactively by default** (requires typing the first 8 characters of `<CONTRACT_ID>`). In a non-interactive shell, **wait for explicit user confirmation**, then pass `--yes`.
-3. **NEVER pass `--shred-key` / `--confirm-shred-key`** unless the user explicitly asks to zeroize and delete their local private key file. Note that `--shred-key` only executes AFTER post-freeze readback verification (`version == 4294967295` + archive hash + HTTP 200) succeeds.
+3. **NEVER pass `--shred-key` / `--confirm-shred-key`** unless the user explicitly asks to zeroize and delete their local private key file. Note that `--shred-key` only executes AFTER post-freeze readback verification (`version == 4294967295` + archive hash + HTTP 200) succeeds. **Always archive the public frozen bundle first** (`--out frozen.state` + `webapp.parameters` + the exact pinned `website_contract.wasm`, which contain no private key) so anyone can still re-seed the exact `u32::MAX` state if the network ever evicts all copies.
 4. **Never ask users to paste or upload private keys into a web browser.** Always handle Way 2 private keys strictly in the local CLI or Python script.
 
 ---
@@ -61,6 +61,13 @@ const selfContractId = m ? m[1] : null; // fallback to dev/custom-domain config 
 ```
 
 *(Verified inside Freenet's sandboxed iframe `?__sandbox=1`: `window.location.pathname` exposes `/v1/contract/web/<ID>/` even without `allow-same-origin`.)*
+
+#### SPA / WASM & Multi-Container dApp Checklist (Before Publishing or Freezing)
+
+- **No Contract-ID `--base-path`:** Bundlers such as Dioxus (`dx build --base-path "/v1/contract/web/$ID/"`), Vite (`base`), `<base href>`, or compile-time asset macros (`asset!()`) bake the Contract ID into HTML/JS/WASM, causing a circular hash dependency under Way 1. Use relative asset paths (`./assets/...`) or runtime resolution from `window.location.pathname`, hash routing (`#/...`) instead of History API, and avoid hardcoded fallback Contract IDs in share, invite, or return links.
+- **Multi-container / chunked dApps (transitive immutability):** Publishing or freezing only the root container does **not** make an app immutable if it loads scripts, WASM chunks, or assets from other mutable `/v1/contract/web/<CHILD_ID>/` containers. Publish **bottom-up**: publish every leaf/asset/chunk container with Way 1 first (optionally pinning their SHA-256 subresource hashes in the loader), embed their permanent Way 1 IDs in the root bundle, and publish the root container last with Way 1.
+- **Disable internal auto-updaters & container `Subscribe`:** dApps that subscribe to their own web container or poll `version.txt` can enter an infinite "Update available" loop on Way 2 (comparing `4294967295` against a compiled version) and waste a node subscription slot on Way 1/Way 2. Disable or auto-gate self-update checks when immutable or `version == u32::MAX`.
+- **Reproducible builds from source (optional):** Rust CLI and `freenet-immutable.py` produce identical `.tar.xz` archives from the same `./dist`. To let third parties reproduce the exact same Way 1 Contract ID *from source*, also make your app build deterministic (`SOURCE_DATE_EPOCH`, `--remap-path-prefix`, and no build-time timestamps in `build.rs` or bundler banners).
 
 ```bash
 # Dry-run (computes deterministic Contract ID without touching the node)
@@ -94,8 +101,9 @@ freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --yes
 # 3. Or freeze with a new final folder (e.g. a redirect page to a Way 1 URL):
 freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --dir ./final-dist --yes
 
-# 4. Optional: zeroize & delete local key file ONLY after verified readback:
-freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --yes --shred-key --confirm-shred-key
+# 4. Optional: save the public frozen bundle (`--out frozen.state`) and zeroize & delete the local key AFTER verified readback:
+# Keep `frozen.state` + `webapp.parameters` + the exact pinned `website_contract.wasm` (no private key) so anyone can re-seed after eviction!
+freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --out frozen.state --yes --shred-key --confirm-shred-key
 ```
 
 ### Inspect Any Published Site (or Local `.state` File)
@@ -122,12 +130,15 @@ Possible statuses:
 
 If the site already exists and the owner is willing to move users to a new permanent URL:
 1. Publish the site to a new URL with **Way 1** (`publish-immutable`) and verify HTTP 200.
-2. Create a minimal redirect folder (`./redirect/index.html`) using Freenet's sandboxed iframe `postMessage` navigation:
+2. Create a minimal redirect folder (`./redirect/index.html`) using Freenet's sandboxed iframe `postMessage` navigation (IMPORTANT: strip `__sandbox` from `location.search` so the outer Freenet shell does not navigate to `?__sandbox=1` and break the WebSocket bridge for dApps):
    ```html
    <!doctype html>
    <meta charset="utf-8">
    <script>
-   const target = "/v1/contract/web/<NEW_IMMUTABLE_ID>/" + location.search + location.hash;
+   const p = new URLSearchParams(location.search);
+   p.delete("__sandbox");
+   const qs = p.toString();
+   const target = "/v1/contract/web/<NEW_IMMUTABLE_ID>/" + (qs ? "?" + qs : "") + location.hash;
    let framed; try { framed = window.parent !== window; } catch { framed = true; }
    if (framed) window.parent.postMessage({ __freenet_shell__: true, type: "navigate", href: target }, "*");
    else window.location.replace(target);
@@ -139,7 +150,7 @@ If the site already exists and the owner is willing to move users to a new perma
    freenet-immutable freeze <OLD_CONTRACT_ID> --key <old-key> --dir ./redirect
    ```
    This prevents the old redirect link from being hijacked later while it remains shared on the network, while the new Way 1 URL stays independently immutable forever.
-   - **Data note for dApps:** Separate Freenet data contracts (posts, votes, rooms, etc.) are unaffected by moving the WebContainer URL and remain readable from the new immutable URL. Only browser-local state (`localStorage`, `IndexedDB`, or delegate origin-scoped preferences) starts fresh on the new URL.
+   - **Data & delegate note for dApps:** Separate Freenet data contracts (posts, votes, rooms, etc.) are unaffected by moving the WebContainer URL and remain readable from the new immutable URL. Inside Freenet's sandboxed iframe (`?__sandbox=1`), `localStorage` and `IndexedDB` are unavailable anyway — dApps store local state in **delegates**: empty-parameter delegates (`Parameters::from([])`) with unchanged delegate WASM keep their local state across the new URL on the same node, whereas delegates scoped to the webapp Contract ID (`allowed_webapp_id` / `parameters = webapp_id`) start fresh (provide a backup/export or seed phrase before migrating).
 
 ---
 
@@ -165,8 +176,8 @@ If the site already exists and the owner is willing to move users to a new perma
 ## 7. Threat Model & Real Guarantees
 
 - **Way 1 (always)** and **Way 2 (`u32::MAX`, while the site remains shared on the network)**: neither legal compulsion nor physical force or threats against the author can modify the site at that URL — under Freenet's protocol, the only way to alter it would be to change Freenet's own rules.
-- **Way 2 eviction caveat:** if all peers evict a Way 2 contract (0 copies left), someone still holding the old private key could publish a new `v1` to that URL. Use `--shred-key` or migrate to Way 1.
-- **Trust boundary:** guarantees hold when accessing through your own local Freenet node (which verifies the WASM contract), not through an untrusted third-party web gateway. Distinguish *immutability* (cannot be modified) from *availability* (unused content can be evicted unless seeded/visited).
+- **Way 2 eviction & re-seeding caveat:** if all peers evict a Way 2 contract (0 copies left), someone still holding the old private key could publish a new `v1` to that URL. Use `--shred-key` (or migrate to Way 1), and **archive the public frozen bundle** (`--out frozen.state` + `webapp.parameters` + the exact pinned `website_contract.wasm`, containing no private key) before shredding the key — otherwise nobody can re-seed the site if it is ever fully evicted.
+- **Trust boundary & custom DNS domains:** guarantees hold when accessing `/v1/contract/web/<ID>/` directly through your own local Freenet node (which verifies the WASM contract), not through an untrusted third-party web gateway. Likewise, custom DNS domains using `_freenet=<CONTRACT_ID>` TXT records remain mutable and seizable via DNS/registrar: for anti-coercion guarantees, bookmark and open the Contract ID URL directly on your local node. Distinguish *immutability* (cannot be modified) from *availability* (unused content can be evicted unless seeded/visited).
 - **Static sites vs interactive dApps (protocol evolution):** Purely static sites (HTML/CSS/images/docs/offline JS) are ideal to freeze immediately and will keep working as long as the HTTP gateway exists. Interactive dApps that speak to the local node over WebSockets (`freenet-stdlib` / `bincode` / FlatBuffers / delegates) freeze their bundled client protocol version: if a future `freenet-core` release makes a breaking client-API change, a frozen UI cannot be patched to adapt (though separate on-network data contracts stay alive and remain readable from a newer UI).
 
 ---
@@ -188,6 +199,7 @@ When verifying **untrusted** contracts on the network (e.g., in an explorer or d
 - **Verifying Way 2 (`Frozen` — Ed25519 container locked at `u32::MAX`):**
   - **Anti-spoofing requirement:** Check BOTH `metadata.version === 4294967295` AND that the contract's real `code_hash` (fetched from the node) belongs to a known, audited `website_contract.wasm` / `web-container-contract` whitelist whose `update_state` strictly requires `new_version > current_version` on `u32`.
   - **UI recommendation:** Distinguish `Immutable` (Way 1 — survives total eviction, zero keys) from `Frozen` (Way 2 — cannot be updated while hosted on the network).
+  - **Multi-container audit caveat:** Verifying only the root container is not enough if its HTML/JS loads scripts, WASM chunks, or contracts from other `/v1/contract/web/<CHILD_ID>/` containers — a complete audit must verify every referenced child container too.
 
 ---
 
