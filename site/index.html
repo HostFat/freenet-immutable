@@ -50,8 +50,12 @@
         <p class="muted small" data-i18n="dropHint">Use relative asset paths (./app.js, ./style.css). Content-addressed sites cannot hardcode their own Contract ID.</p>
         <div class="btn-row">
           <label class="btn btn-primary" for="folder-input" data-i18n="pickFolderBtn">Choose Website Folder</label>
+          <button id="dl-offline-html" class="btn btn-secondary" type="button" disabled data-i18n="dlOfflineHtmlBtn">Download Offline Packager (.html)</button>
           <input id="folder-input" type="file" webkitdirectory directory multiple hidden>
         </div>
+        <p class="muted small offline-note" data-i18n="dlOfflineHtmlHint">
+          Need to package completely offline? Download a single self-contained HTML file (WASM embedded, works via double-click on file:/// without a local server).
+        </p>
       </div>
 
       <div id="packager-warnings" class="alert alert-warn hidden"></div>
@@ -182,13 +186,19 @@ python freenet-immutable.py inspect &lt;CONTRACT_ID&gt;</pre>
         </article>
 
         <article class="subcard">
-          <span class="step-tag" data-i18n="migrateTag">MIGRATION TIP</span>
-          <h3 data-i18n="migrateTitle">Redirecting an Old URL to a New Immutable URL</h3>
+          <span class="step-tag" data-i18n="migrateTag">MIGRATION · WAY 1 + WAY 2</span>
+          <h3 data-i18n="migrateTitle">Migrating an Existing Site to a New Immutable URL</h3>
           <p class="muted small" data-i18n="migrateDesc">
-            Because Freenet renders sites inside a sandboxed gateway iframe, use postMessage to navigate the outer shell cleanly, then freeze the old redirect URL at u32::MAX.
+            If you want to upgrade an existing mutable site to Way 1 and are willing to switch to a new URL, combine both methods so the old link cannot be hijacked later:
           </p>
+          <ol class="steps-list muted small">
+            <li data-i18n="migrateStep1">Republish the site on a new URL with Way 1 (publish-immutable) and verify it loads cleanly.</li>
+            <li data-i18n="migrateStep2">Replace the old URL with a lightweight postMessage redirect pointing to the new immutable URL (required because Freenet renders sites inside a sandboxed gateway iframe).</li>
+            <li data-i18n="migrateStep3">Freeze that redirect on the old URL with Way 2 (u32::MAX, optionally --shred-key): while the old redirect remains shared on the network, nobody can alter where old bookmarks point, and the new Way 1 URL stays independently immutable forever.</li>
+          </ol>
           <div class="code-wrap">
-            <pre id="cmd-redirect">&lt;script&gt;
+            <pre id="cmd-redirect">&lt;!-- index.html placed on the OLD URL before running `freeze --dir ./redirect` --&gt;
+&lt;script&gt;
 const target = "/v1/contract/web/&lt;NEW_IMMUTABLE_ID&gt;/" + location.search + location.hash;
 let framed; try { framed = window.parent !== window; } catch { framed = true; }
 if (framed) window.parent.postMessage({ __freenet_shell__: true, type: "navigate", href: target }, "*");
@@ -196,6 +206,34 @@ else window.location.replace(target);
 &lt;/script&gt;</pre>
             <button class="btn btn-copy" type="button" data-copy-target="cmd-redirect" data-i18n="copyBtn">Copy</button>
           </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="card" id="security-section">
+      <span class="badge" data-i18n="secBadge">THREAT MODEL &amp; REAL GUARANTEES</span>
+      <h2 data-i18n="secTitle">Why Neither Legal Force Nor Coercion Can Alter the Site</h2>
+      <p class="muted" data-i18n="secIntro">
+        With Way 1 (always) and with Way 2 (u32::MAX, for as long as the site remains shared on the network), neither legal orders nor physical force or threats against the author can modify the content at that URL. Under Freenet's protocol, the only way to alter it would be to change Freenet's own rules.
+      </p>
+      <div class="sec-grid">
+        <article class="subcard">
+          <h3 data-i18n="secWay1Title">Way 1 — Absolute Immutability (Zero Keys)</h3>
+          <p class="muted small" data-i18n="secWay1Body">
+            No private key has ever existed, so there is nothing an attacker or authority can force the creator to hand over. Even if every peer evicts the site (0 copies), nobody can publish different bytes to that URL — anyone with the original files can republish the exact same site to the exact same address.
+          </p>
+        </article>
+        <article class="subcard">
+          <h3 data-i18n="secWay2Title">Way 2 (u32::MAX) — Immutable While Shared</h3>
+          <p class="muted small" data-i18n="secWay2Body">
+            Because the contract requires new_version &gt; 4294967295 (impossible for u32), no peer holding the frozen state will accept an update — even if the author is forced to surrender the private key. Crucial caveat: this holds as long as the site stays shared on the network. If all peers evict it (0 copies), someone still holding the old key could publish a new v1, so pair u32::MAX with --shred-key or migrate to Way 1.
+          </p>
+        </article>
+        <article class="subcard">
+          <h3 data-i18n="secLimitsTitle">Local Node Verification &amp; Availability</h3>
+          <p class="muted small" data-i18n="secLimitsBody">
+            These guarantees hold when visiting via your own local Freenet node (which verifies the WASM contract); an untrusted remote web gateway could still lie. Also distinguish immutability (cannot be modified) from availability: unused sites can be evicted from caches unless seeded or visited.
+          </p>
         </article>
       </div>
     </section>
