@@ -39,8 +39,8 @@ jobs:
         run: |
           node -e '
             import("./site/i18n.js").then(({ LANGUAGES, TRANSLATIONS }) => {
-              const expected = ["en","it","zh-CN","zh-TW","ru","ar","fa","es","pt-BR","de","fr","tr","uk","ja"];
-              const codes = LANGUAGES.map(l => l.code);
+              const expected = ["en","it","zh-CN","zh-TW","ru","ar","fa","es","pt-BR","de","fr","tr","uk","ja"].sort();
+              const codes = LANGUAGES.map(l => l.code).sort();
               if (JSON.stringify(codes) !== JSON.stringify(expected)) {
                 throw new Error("Language roster mismatch: " + JSON.stringify(codes));
               }

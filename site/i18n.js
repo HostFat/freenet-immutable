@@ -2,20 +2,20 @@
 // en, it, zh-CN, zh-TW, ru, ar (RTL), fa (RTL), es, pt-BR, de, fr, tr, uk, ja
 
 export const LANGUAGES = [
+  { code: "de", label: "Deutsch" },
   { code: "en", label: "English" },
+  { code: "es", label: "Español" },
+  { code: "fr", label: "Français" },
   { code: "it", label: "Italiano" },
-  { code: "zh-CN", label: "简体中文" },
-  { code: "zh-TW", label: "繁體中文" },
+  { code: "pt-BR", label: "Português (BR)" },
+  { code: "tr", label: "Türkçe" },
   { code: "ru", label: "Русский" },
+  { code: "uk", label: "Українська" },
   { code: "ar", label: "العربية" },
   { code: "fa", label: "فارسی" },
-  { code: "es", label: "Español" },
-  { code: "pt-BR", label: "Português (BR)" },
-  { code: "de", label: "Deutsch" },
-  { code: "fr", label: "Français" },
-  { code: "tr", label: "Türkçe" },
-  { code: "uk", label: "Українська" },
   { code: "ja", label: "日本語" },
+  { code: "zh-CN", label: "简体中文" },
+  { code: "zh-TW", label: "繁體中文" },
 ];
 
 export const TRANSLATIONS = {
