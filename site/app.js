@@ -16,8 +16,24 @@ function t(key) {
   return dict[key] || TRANSLATIONS.en[key] || key;
 }
 
+function safeGetStorage(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSetStorage(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Sandboxed Freenet iframe without allow-same-origin: keep language in memory
+  }
+}
+
 function detectInitialLang() {
-  const saved = localStorage.getItem("freenet-immutable-lang");
+  const saved = safeGetStorage("freenet-immutable-lang");
   if (saved && TRANSLATIONS[saved]) return saved;
   const nav = (navigator.language || "en").toLowerCase();
   if (nav.startsWith("zh-tw") || nav.startsWith("zh-hk") || nav.startsWith("zh-hant")) return "zh-TW";
@@ -30,7 +46,7 @@ function detectInitialLang() {
 
 function applyLang(lang) {
   currentLang = TRANSLATIONS[lang] ? lang : "en";
-  localStorage.setItem("freenet-immutable-lang", currentLang);
+  safeSetStorage("freenet-immutable-lang", currentLang);
   document.documentElement.lang = currentLang;
   document.documentElement.dir = (currentLang === "ar" || currentLang === "fa") ? "rtl" : "ltr";
 

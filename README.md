@@ -58,15 +58,17 @@ freenet-immutable inspect <CONTRACT_ID>
 
 ---
 
-## Live Immutable Example
+## Live Freenet Sites
 
-An example immutable page from [`examples/hello-immutable/`](examples/hello-immutable/index.html) is live on Freenet:
+- **Interactive Guide & Browser Packager (14 languages):**
+  - Contract ID: `C4PHBdjd31UeNS6LCbBAC69wcCrJpxovNi3t4HihJ6p6`
+  - Local gateway URL: `http://127.0.0.1:7509/v1/contract/web/C4PHBdjd31UeNS6LCbBAC69wcCrJpxovNi3t4HihJ6p6/`
+- **Live Immutable Example (`examples/hello-immutable/`):**
+  - Contract ID: `9MSy8qhSUWGXvGfPZsjH1WJhSiN8F2GJnzmmmEVaTGk9`
+  - Contract CodeHash: `HTspBU1eHTeGYqVndGucSQ4ZHnGb1Wv5b6bxWNiqPHH6`
+  - Local gateway URL: `http://127.0.0.1:7509/v1/contract/web/9MSy8qhSUWGXvGfPZsjH1WJhSiN8F2GJnzmmmEVaTGk9/`
 
-- **Contract ID:** `9MSy8qhSUWGXvGfPZsjH1WJhSiN8F2GJnzmmmEVaTGk9`
-- **Contract CodeHash:** `HTspBU1eHTeGYqVndGucSQ4ZHnGb1Wv5b6bxWNiqPHH6`
-- **Local gateway URL:** `http://127.0.0.1:7509/v1/contract/web/9MSy8qhSUWGXvGfPZsjH1WJhSiN8F2GJnzmmmEVaTGk9/`
-
-Reproduce its exact Contract ID locally without publishing:
+Reproduce the example's exact Contract ID locally without publishing:
 
 ```bash
 freenet-immutable publish-immutable examples/hello-immutable --dry-run
