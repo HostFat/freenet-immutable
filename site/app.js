@@ -5,6 +5,33 @@ const GH_SCHEME = "https:" + "//";
 const GH_REPO_URL = GH_SCHEME + "github.com/HostFat/freenet-immutable";
 const GH_RELEASES_URL = GH_REPO_URL + "/releases";
 
+function syncFreenetShellChrome() {
+  let framed = false;
+  try {
+    framed = window.parent !== window;
+  } catch {
+    framed = true;
+  }
+  if (!framed) return;
+
+  window.parent.postMessage(
+    { __freenet_shell__: true, type: "title", title: "freenet-immutable" },
+    "*"
+  );
+
+  fetch("./favicon.svg")
+    .then((r) => (r.ok ? r.arrayBuffer() : null))
+    .then((buf) => {
+      if (!buf) return;
+      const b64 = bytesToBase64(new Uint8Array(buf));
+      window.parent.postMessage(
+        { __freenet_shell__: true, type: "favicon", href: "data:image/svg+xml;base64," + b64 },
+        "*"
+      );
+    })
+    .catch(() => {});
+}
+
 let currentLang = "en";
 let wasmInstance = null;
 let packerWasmBytes = null;
@@ -547,4 +574,5 @@ initLanguagePicker();
 initDynamicLinks();
 initCopyButtons();
 initPackagerUI();
+syncFreenetShellChrome();
 initWasm();
