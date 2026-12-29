@@ -433,6 +433,7 @@ function encA(s){return new TextEncoder().encode(s);}
 function hdrShort(nb,sz,tf){const h=new Uint8Array(512);h.set(nb.subarray(0,100),0);h.set(encA("0000644\\0"),100);h.set(encA(sz.toString(8).padStart(11,"0")+"\\0"),124);h.set(encA("00000000000\\0"),136);h.fill(0x20,148,156);h[156]=tf;h.set(encA("ustar  \\0"),257);let s=0;for(let i=0;i<512;i++)s+=h[i];h.set(encA(s.toString(8).padStart(7,"0")+"\\0"),148);return h;}
 function buildTar(entries){const chunks=[];let total=0;const enc=new TextEncoder();for(const {path,bytes} of entries){const nb=enc.encode(path);if(nb.length>100){const ld=new Uint8Array(nb.length+1);ld.set(nb,0);chunks.push(hdrShort(enc.encode("././@LongLink"),ld.length,0x4c),ld);total+=512+ld.length;const lp=(512-(ld.length%512))%512;if(lp){chunks.push(new Uint8Array(lp));total+=lp;}chunks.push(hdrShort(nb.subarray(0,100),bytes.length,0));total+=512;}else{chunks.push(hdrShort(nb,bytes.length,0));total+=512;}chunks.push(bytes);total+=bytes.length;const p=(512-(bytes.length%512))%512;if(p){chunks.push(new Uint8Array(p));total+=p;}}chunks.push(new Uint8Array(1024));total+=1024;const out=new Uint8Array(total);let o=0;for(const c of chunks){out.set(c,o);o+=c.length;}return out;}
 function dl(bytes,name){const b=new Blob([bytes],{type:"application/octet-stream"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}
+${auditEntriesForWarnings.toString()}
 let inst=null,contractBytes=null,stBytes=null,prBytes=null;
 (async()=>{
   try{
@@ -455,10 +456,7 @@ async function run(files){
   entries.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
   const idx=entries.find(e=>e.path==="index.html");
   if(!idx){eEl.textContent=STR.errNoIndex;eEl.classList.remove("hidden");return;}
-  const ws=[];const st=[],cd=[],lo=[],wk=[],rf=new Set();const dec=new TextDecoder("utf-8",{fatal:false});
-  const exts=[".html",".htm",".js",".mjs",".cjs",".css"];const cUrl=/url\(\s*['"]?https?:\/\//i;const cTag=/<(?:script|link)\b[^>]*(?:src|href)\s*=\s*['"]https?:\/\//i;const wRe=/new\s+Worker\(\s*['"`]/;const rRe=/\/contract\/web\/([1-9A-HJ-NP-Za-km-z]{32,50})/g;
-  for(const e of entries){const l=e.path.toLowerCase(),fn=l.split("/").pop();if(fn==="webapp-id.txt"||fn==="version.txt"||fn==="version.json"||l.endsWith(".map"))st.push(e.path);if(exts.some(x=>l.endsWith(x))&&e.bytes.length<=4194304){const tx=dec.decode(e.bytes),ih=l.endsWith(".html")||l.endsWith(".htm"),ic=l.endsWith(".css");if(((ih||ic)&&cUrl.test(tx))||(ih&&cTag.test(tx)))cd.push(e.path);if(tx.includes("http://127.0.0.1")||tx.includes("http://localhost"))lo.push(e.path);if((l.endsWith(".js")||l.endsWith(".mjs")||ih)&&wRe.test(tx))wk.push(e.path);let m;rRe.lastIndex=0;while((m=rRe.exec(tx))!==null)rf.add(m[1]);}}
-  if(st.length)ws.push(STR.warnStaleFiles+" ("+st.join(", ")+")");if(cd.length)ws.push(STR.warnExternalCdn+" ("+cd.join(", ")+")");if(lo.length)ws.push(STR.warnLocalhost+" ("+lo.join(", ")+")");if(wk.length)ws.push(STR.warnWorker+" ("+wk.join(", ")+")");if(rf.size)ws.push(STR.warnHardcodedId+" ("+Array.from(rf).sort().join(", ")+")");
+  const ws=auditEntriesForWarnings(entries,STR);
   if(ws.length){wEl.textContent=ws.join("\\n");wEl.classList.remove("hidden");}
   const tar=buildTar(entries);
   const {alloc,dealloc,pack_tar_to_immutable_state,result_ptr,result_len,memory}=inst.exports;
