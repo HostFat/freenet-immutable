@@ -82,7 +82,7 @@
 
       <div id="drop-zone" class="drop-zone" tabindex="0">
         <p class="drop-title" data-i18n="dropTitle">Select your static website folder (must include index.html)</p>
-        <p class="muted small" data-i18n="dropHint">Use relative asset paths (./app.js, ./style.css). Content-addressed sites cannot hardcode their own Contract ID.</p>
+        <p class="muted small" data-i18n="dropHint">Max 50 MiB total state. Use relative asset paths (./app.js, ./style.css) and zero external CDN assets. Content-addressed sites cannot hardcode their own Contract ID.</p>
         <div class="btn-row">
           <label class="btn btn-primary" for="folder-input" data-i18n="pickFolderBtn">Choose Website Folder</label>
           <button id="dl-offline-html" class="btn btn-secondary" type="button" disabled data-i18n="dlOfflineHtmlBtn">Download Offline Packager (.html)</button>
@@ -210,7 +210,8 @@ freenet-immutable freeze &lt;CONTRACT_ID&gt; --key "%APPDATA%\my-app\web-contain
 # Or freeze with a final folder (e.g. redirect page to a Way 1 URL):
 freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name-or-path.toml&gt; --dir ./dist
 
-# Optional: save public frozen.state &amp; zeroize/delete local key AFTER verified readback:
+# Optional: save public frozen.state &amp; zeroize/delete local key AFTER verified readback
+# (prompts for confirmation; add --yes --confirm-shred-key in non-interactive scripts):
 freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name-or-path.toml&gt; --out frozen.state --shred-key</pre>
             <button class="btn btn-copy" type="button" data-copy-target="cmd-way2" data-i18n="copyBtn">Copy</button>
           </div>
@@ -244,19 +245,24 @@ python freenet-immutable.py inspect &lt;CONTRACT_ID&gt;</pre>
             <li data-i18n="migrateStep3">Freeze that redirect on the old URL with Way 2 (u32::MAX, optionally --shred-key): while the old redirect remains shared on the network, nobody can alter where old bookmarks point, and the new Way 1 URL stays independently immutable forever.</li>
           </ol>
           <p class="muted small" data-i18n="migrateDataNote">
-            For dApps: separate Freenet data contracts (posts, votes, rooms) remain completely intact and readable from the new Way 1 URL. Local state lives in delegates (localStorage/IndexedDB are unavailable in Freenet's sandboxed iframe): empty-parameter delegates with unchanged WASM keep their state on the local node, while webapp-ID-scoped delegates start fresh (offer export or seed-phrase backup first).
+            For dApps: separate Freenet data contracts (posts, votes, rooms) remain intact and readable from the new Way 1 URL. Local state lives in delegates (localStorage/IndexedDB are unavailable in Freenet's sandboxed iframe): empty-parameter delegates with unchanged WASM keep their state on the local node, while SameWebApp / webapp-ID-scoped delegates start fresh — for those, do NOT freeze an automatic 0 ms redirect; freeze a transition page with backup/export first (or use Way 2).
           </p>
           <div class="code-wrap">
             <pre id="cmd-redirect">&lt;!-- index.html placed on the OLD URL before running `freeze --dir ./redirect` --&gt;
+&lt;!doctype html&gt;
+&lt;meta charset="utf-8"&gt;
 &lt;script&gt;
 const p = new URLSearchParams(location.search);
 p.delete("__sandbox");
+p.delete("authToken");
 const qs = p.toString();
-const target = "/v1/contract/web/&lt;NEW_IMMUTABLE_ID&gt;/" + (qs ? "?" + qs : "") + location.hash;
+const prefix = (location.pathname.match(/^\/v\d+\/contract\/web\//) || ["/v1/contract/web/"])[0];
+const target = prefix + "&lt;NEW_IMMUTABLE_ID&gt;/" + (qs ? "?" + qs : "") + location.hash;
 let framed; try { framed = window.parent !== window; } catch { framed = true; }
 if (framed) window.parent.postMessage({ __freenet_shell__: true, type: "navigate", href: target }, "*");
 else window.location.replace(target);
-&lt;/script&gt;</pre>
+&lt;/script&gt;
+&lt;noscript&gt;&lt;a href="/v1/contract/web/&lt;NEW_IMMUTABLE_ID&gt;/"&gt;Open immutable site&lt;/a&gt;&lt;/noscript&gt;</pre>
             <button class="btn btn-copy" type="button" data-copy-target="cmd-redirect" data-i18n="copyBtn">Copy</button>
           </div>
         </article>
@@ -300,7 +306,7 @@ else window.location.replace(target);
         <div class="subcard">
           <h3 data-i18n="ghCardTitle">GitHub (Source + Precompiled Releases)</h3>
           <p class="muted small" data-i18n="ghCardDesc">
-            Same source code mirror plus automated Windows, Linux, and macOS release binaries with SHA256/BLAKE3 checksums.
+            Same source code mirror plus automated Windows, Linux, and macOS release binaries with SHA256 checksums.
           </p>
           <div class="code-wrap">
             <pre id="gh-repo-text">git clone github.com/HostFat/freenet-immutable.git</pre>
