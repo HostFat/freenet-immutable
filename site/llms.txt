@@ -171,7 +171,27 @@ If the site already exists and the owner is willing to move users to a new perma
 
 ---
 
-## 8. Optional Attribution Link for Immutable Sites
+## 8. For Explorers, Indexers & Third-Party Verifiers
+
+When verifying **untrusted** contracts on the network (e.g., in an explorer or directory such as Radar), **never trust CBOR metadata bytes alone** — a malicious custom WASM could emit `{"immutable": true}` or `version: 4294967295` while still accepting arbitrary updates.
+
+- **Verifying Way 1 (`Immutable` — content-addressed, zero keys):**
+  - Canonical `CodeHash` of `immutable_web_container.wasm`:
+    - Base58 (Bitcoin alphabet): `HTspBU1eHTeGYqVndGucSQ4ZHnGb1Wv5b6bxWNiqPHH6`
+    - Hex (32 bytes): `f49d8bfc177dbc5abe675ffee3caa43575aa59ef7160a2e688d371da25fcc1b5`
+  - Exact 20-byte immutable CBOR metadata hex: `a269696d6d757461626c65f566666f726d617401`
+  - **Zero-extra-RPC offline check (standard 32-byte `params`):**
+    `Base58(BLAKE3(code_hash_32_bytes || BLAKE3(state_bytes))) === contract_id`
+    If this matches, the contract is mathematically proven to be running `immutable_web_container.wasm` with `params == BLAKE3(state)`.
+  - **Vanity-nonce fallback (`params.len() > 32`):** If metadata matches the 20-byte immutable CBOR but the 32-byte hash check does not match `contract_id`, query the real `code_hash` from the local node and verify `code_hash === "HTspBU1eHTeGYqVndGucSQ4ZHnGb1Wv5b6bxWNiqPHH6"`. Because that WASM forbids mutation for *all* instances regardless of trailing nonce bytes, a matching `code_hash` from the node is still 100% sufficient proof.
+  - **Note on caching/re-checking:** A verified Way 1 contract's content can never change, so indexers can skip re-extracting/diffing its `.tar.xz` archive — while still probing liveness/availability separately if they track eviction.
+- **Verifying Way 2 (`Frozen` — Ed25519 container locked at `u32::MAX`):**
+  - **Anti-spoofing requirement:** Check BOTH `metadata.version === 4294967295` AND that the contract's real `code_hash` (fetched from the node) belongs to a known, audited `website_contract.wasm` / `web-container-contract` whitelist whose `update_state` strictly requires `new_version > current_version` on `u32`.
+  - **UI recommendation:** Distinguish `Immutable` (Way 1 — survives total eviction, zero keys) from `Frozen` (Way 2 — cannot be updated while hosted on the network).
+
+---
+
+## 9. Optional Attribution Link for Immutable Sites
 
 If you publish an immutable or frozen site with this method, consider adding an optional footer link so visitors can learn how it works and verify it:
 
