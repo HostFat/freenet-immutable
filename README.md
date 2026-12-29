@@ -1,4 +1,4 @@
-# freenet-immutable
+# Freenet Immutable
 
 Publish **permanently immutable** websites on Freenet using **stock `fdev`** (no custom fork required):
 

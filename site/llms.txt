@@ -1,4 +1,4 @@
-# freenet-immutable — AI Agent & Developer Handbook
+# Freenet Immutable — AI Agent & Developer Handbook
 
 > Plain-text, zero-JS operational reference for AI agents and developers helping users
 > publish permanently immutable websites on Freenet or freeze existing sites using stock `fdev`.

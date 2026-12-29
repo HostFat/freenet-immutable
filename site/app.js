@@ -15,7 +15,7 @@ function syncFreenetShellChrome() {
   if (!framed) return;
 
   window.parent.postMessage(
-    { __freenet_shell__: true, type: "title", title: "freenet-immutable" },
+    { __freenet_shell__: true, type: "title", title: "Freenet Immutable" },
     "*"
   );
 
@@ -295,7 +295,7 @@ function buildOfflinePackagerHtml() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>freenet-immutable — Offline Packager</title>
+<title>Freenet Immutable — Offline Packager</title>
 <style>
   *,*::before,*::after{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0a0f1e;color:#e8eef9;line-height:1.6;padding:24px}
