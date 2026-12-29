@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use container::{
-    build_immutable_state, build_signed_state, check_index_html_warnings, derive_contract_id,
+    audit_site_directory, build_immutable_state, build_signed_state, derive_contract_id,
     inspect_tar_xz, load_signing_key, pack_directory_tar_xz, parse_any_state, parse_state,
     resolve_key_path, ContainerMetadata, BUNDLED_IMMUTABLE_WASM, FROZEN_VERSION,
 };
@@ -122,6 +122,10 @@ enum Commands {
         #[arg(long, short)]
         out: Option<PathBuf>,
 
+        /// Save the 32-byte Ed25519 verifying key parameters to this path (for re-seeding after --shred-key)
+        #[arg(long)]
+        out_params: Option<PathBuf>,
+
         /// Skip fetching & verifying the existing on-network state before freezing
         #[arg(long)]
         skip_preflight_get: bool,
@@ -194,6 +198,7 @@ fn main() -> Result<()> {
             dir,
             dry_run,
             out,
+            out_params,
             skip_preflight_get,
             skip_http_check,
             yes,
@@ -208,6 +213,7 @@ fn main() -> Result<()> {
                 dir,
                 dry_run,
                 out,
+                out_params,
                 skip_preflight_get,
                 skip_http_check,
                 yes,
@@ -234,6 +240,7 @@ struct FreezeArgs {
     dir: Option<PathBuf>,
     dry_run: bool,
     out: Option<PathBuf>,
+    out_params: Option<PathBuf>,
     skip_preflight_get: bool,
     skip_http_check: bool,
     yes: bool,
@@ -354,6 +361,13 @@ fn cmd_inspect(
         if archive.has_index_html { "yes" } else { "NO!" }
     );
     println!("Archive hash:  blake3:{}", archive.blake3_hex);
+    if !archive.referenced_containers.is_empty() {
+        println!(
+            "Ref contracts: {} web container(s): {} (verify child containers if they load code/WASM)",
+            archive.referenced_containers.len(),
+            archive.referenced_containers.join(", ")
+        );
+    }
 
     if let Some(key_str) = key_arg {
         match &parsed.metadata {
@@ -386,7 +400,7 @@ fn cmd_publish_immutable(
     gateway: &str,
     args: PublishImmutableArgs,
 ) -> Result<()> {
-    let warnings = check_index_html_warnings(&args.dir);
+    let warnings = audit_site_directory(&args.dir);
     for w in &warnings {
         eprintln!("Warning: {w}");
     }
@@ -572,6 +586,9 @@ fn cmd_freeze(opts: &FdevOptions, gateway: &str, args: FreezeArgs) -> Result<()>
 
     // Step 2: Prepare archive bytes (either from --dir or reusing live bytes)
     let (source_desc, webapp_bytes) = if let Some(ref dir) = args.dir {
+        for w in audit_site_directory(dir) {
+            eprintln!("Warning: {w}");
+        }
         println!("Packing directory {} into .tar.xz...", dir.display());
         let bytes = pack_directory_tar_xz(dir)?;
         (format!("directory {}", dir.display()), bytes)
@@ -599,6 +616,15 @@ fn cmd_freeze(opts: &FdevOptions, gateway: &str, args: FreezeArgs) -> Result<()>
         fs::write(out_path, &frozen_state_bytes)
             .with_context(|| format!("Failed to write frozen state to {}", out_path.display()))?;
         println!("Frozen state written to: {}", out_path.display());
+    }
+    if let Some(ref out_params) = args.out_params {
+        fs::write(out_params, verifying_key.to_bytes()).with_context(|| {
+            format!(
+                "Failed to write public verifying key parameters to {}",
+                out_params.display()
+            )
+        })?;
+        println!("Parameters written to:   {}", out_params.display());
     }
 
     println!();

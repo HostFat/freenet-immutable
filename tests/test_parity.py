@@ -89,6 +89,8 @@ def main() -> None:
         py_frozen.write_bytes(mod.build_signed_state(mod.FROZEN_VERSION, archive, sk))
 
         rust_frozen = tmp / "rust-frozen.state"
+        rust_frozen_params = tmp / "rust-frozen.params"
+        py_frozen_params = tmp / "py-frozen.params"
         subprocess.run(
             [
                 str(rust_bin),
@@ -102,14 +104,37 @@ def main() -> None:
                 "--dry-run",
                 "--out",
                 str(rust_frozen),
+                "--out-params",
+                str(rust_frozen_params),
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        subprocess.run(
+            [
+                sys.executable,
+                str(PY_CLI),
+                "freeze",
+                "DummyContractId1234567890",
+                "--key",
+                str(key_file),
+                "--dir",
+                str(EXAMPLE_DIR),
+                "--skip-preflight-get",
+                "--dry-run",
+                "--out-params",
+                str(py_frozen_params),
             ],
             capture_output=True,
             text=True,
             check=True,
         )
 
-        # Deterministic Ed25519 + CBOR + tar.xz -> MUST be 100% byte-identical!
+        # Deterministic Ed25519 + CBOR + tar.xz + 32-byte public params -> MUST be 100% byte-identical!
         assert py_frozen.read_bytes() == rust_frozen.read_bytes(), "Ed25519 frozen state bytes differ!"
+        assert rust_frozen_params.read_bytes() == pk, "Rust freeze --out-params mismatch!"
+        assert py_frozen_params.read_bytes() == pk, "Python freeze --out-params mismatch!"
 
         # Cross-inspect both ways
         ri = subprocess.run(
@@ -144,6 +169,46 @@ def main() -> None:
             check=True,
         )
         assert "9MSy8qhSUWGXvGfPZsjH1WJhSiN8F2GJnzmmmEVaTGk9" in pi_imm.stdout
+
+        # 4. Pre-flight linter & inspect Ref contracts parity on a test site with hazards
+        lint_dir = tmp / "lint-site"
+        lint_dir.mkdir()
+        (lint_dir / "index.html").write_text(
+            '<!doctype html><script src="https://cdn.example.com/a.js"></script>'
+            '<a href="http://127.0.0.1:7509/v1/contract/web/9MSy8qhSUWGXvGfPZsjH1WJhSiN8F2GJnzmmmEVaTGk9/">x</a>'
+            '<script>new Worker("./w.js")</script>',
+            encoding="utf-8",
+        )
+        (lint_dir / "webapp-id.txt").write_text("old", encoding="utf-8")
+        lint_state = tmp / "lint.state"
+
+        r_lint = subprocess.run(
+            [str(rust_bin), "publish-immutable", str(lint_dir), "--dry-run", "--out-state", str(lint_state)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        p_lint = subprocess.run(
+            [sys.executable, str(PY_CLI), "publish-immutable", str(lint_dir), "--dry-run"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        for label, stderr in [("Rust", r_lint.stderr), ("Python", p_lint.stderr)]:
+            assert "webapp-id.txt" in stderr, f"{label} missed stale file warning: {stderr}"
+            assert "External CDN" in stderr, f"{label} missed CDN warning: {stderr}"
+            assert "127.0.0.1" in stderr, f"{label} missed localhost warning: {stderr}"
+            assert "new Worker" in stderr, f"{label} missed Worker warning: {stderr}"
+            assert "9MSy8qhSUWGXvGfPZsjH1WJhSiN8F2GJnzmmmEVaTGk9" in stderr, f"{label} missed ref container warning: {stderr}"
+
+        for label, cmd in [
+            ("Rust", [str(rust_bin), "inspect", "--state-file", str(lint_state)]),
+            ("Python", [sys.executable, str(PY_CLI), "inspect", "--state-file", str(lint_state)]),
+        ]:
+            ins = subprocess.run(cmd, capture_output=True, text=True, check=True)
+            assert "Ref contracts:" in ins.stdout and "9MSy8qhSUWGXvGfPZsjH1WJhSiN8F2GJnzmmmEVaTGk9" in ins.stdout, (
+                f"{label} inspect missed Ref contracts: {ins.stdout}"
+            )
 
     print("ALL PARITY & CRYPTO CROSS-VERIFICATION TESTS PASSED!")
 

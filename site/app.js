@@ -1,5 +1,6 @@
 import { LANGUAGES, TRANSLATIONS } from "./i18n.js";
 
+const GUIDE_CONTRACT_ID = "C4PHBdjd31UeNS6LCbBAC69wcCrJpxovNi3t4HihJ6p6";
 const EXAMPLE_CONTRACT_ID = "9MSy8qhSUWGXvGfPZsjH1WJhSiN8F2GJnzmmmEVaTGk9";
 const GH_SCHEME = "https:" + "//";
 const GH_REPO_URL = GH_SCHEME + "github.com/HostFat/freenet-immutable";
@@ -140,6 +141,69 @@ function initCopyButtons() {
       }
     });
   });
+
+  const aiBtn = document.getElementById("copy-ai-prompt");
+  if (aiBtn) {
+    aiBtn.addEventListener("click", async () => {
+      const promptText =
+        "Read the Freenet Immutable AI Agent Guide at http://127.0.0.1:7509/v1/contract/web/" +
+        GUIDE_CONTRACT_ID +
+        "/llms.txt and help me publish or freeze my Freenet website safely (start with --dry-run first and ask before any irreversible action).";
+      try {
+        await navigator.clipboard.writeText(promptText);
+        aiBtn.textContent = t("copiedBtn");
+        setTimeout(() => { aiBtn.textContent = t("copyAiPromptBtn"); }, 1400);
+      } catch {
+        window.prompt(t("copyAiPromptBtn"), promptText);
+      }
+    });
+  }
+}
+
+function auditEntriesForWarnings(entries, str) {
+  const warnings = [];
+  const stale = [];
+  const cdn = [];
+  const local = [];
+  const worker = [];
+  const refs = new Set();
+  const dec = new TextDecoder("utf-8", { fatal: false });
+  const textExts = [".html", ".htm", ".js", ".mjs", ".cjs", ".css"];
+  const cdnUrlRe = /url\(\s*['"]?https?:\/\//i;
+  const cdnTagRe = /<(?:script|link)\b[^>]*(?:src|href)\s*=\s*['"]https?:\/\//i;
+  const workerRe = /new\s+Worker\(\s*['"`]/;
+  const refRe = /\/contract\/web\/([1-9A-HJ-NP-Za-km-z]{32,50})/g;
+
+  for (const e of entries) {
+    const low = e.path.toLowerCase();
+    const fname = low.split("/").pop();
+    if (fname === "webapp-id.txt" || fname === "version.txt" || fname === "version.json" || low.endsWith(".map")) {
+      stale.push(e.path);
+    }
+    if (textExts.some((ext) => low.endsWith(ext)) && e.bytes.length <= 4 * 1024 * 1024) {
+      const txt = dec.decode(e.bytes);
+      const isHtml = low.endsWith(".html") || low.endsWith(".htm");
+      const isCss = low.endsWith(".css");
+      if (((isHtml || isCss) && cdnUrlRe.test(txt)) || (isHtml && cdnTagRe.test(txt))) {
+        cdn.push(e.path);
+      }
+      if (txt.includes("http://127.0.0.1") || txt.includes("http://localhost")) {
+        local.push(e.path);
+      }
+      if ((low.endsWith(".js") || low.endsWith(".mjs") || isHtml) && workerRe.test(txt)) {
+        worker.push(e.path);
+      }
+      let m;
+      refRe.lastIndex = 0;
+      while ((m = refRe.exec(txt)) !== null) refs.add(m[1]);
+    }
+  }
+  if (stale.length) warnings.push(str.warnStaleFiles + " (" + stale.join(", ") + ")");
+  if (cdn.length) warnings.push(str.warnExternalCdn + " (" + cdn.join(", ") + ")");
+  if (local.length) warnings.push(str.warnLocalhost + " (" + local.join(", ") + ")");
+  if (worker.length) warnings.push(str.warnWorker + " (" + worker.join(", ") + ")");
+  if (refs.size) warnings.push(str.warnHardcodedId + " (" + Array.from(refs).sort().join(", ") + ")");
+  return warnings;
 }
 
 async function initWasm() {
@@ -286,6 +350,9 @@ function buildOfflinePackagerHtml() {
     errPackFailed: t("errPackFailed"),
     warnLocalhost: t("warnLocalhost"),
     warnHardcodedId: t("warnHardcodedId"),
+    warnExternalCdn: t("warnExternalCdn"),
+    warnStaleFiles: t("warnStaleFiles"),
+    warnWorker: t("warnWorker"),
     wasmReady: t("wasmReady"),
   };
 
@@ -318,7 +385,7 @@ function buildOfflinePackagerHtml() {
   code{color:#93c5fd;word-break:break-all;font-size:.86rem;direction:ltr;display:inline-block}
   pre{margin:8px 0 0;padding:12px 14px;background:#080d1a;border:1px solid #243358;border-radius:10px;overflow-x:auto;font-size:.84rem;color:#cbd5e1;direction:ltr;text-align:left}
   .alert{margin-top:12px;padding:10px 14px;border-radius:10px;font-size:.9rem}
-  .warn{background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.4);color:#fef3c7}
+  .warn{background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.4);color:#fef3c7;white-space:pre-line}
   .err{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.45);color:#fee2e2}
   .hidden{display:none!important}
 </style>
@@ -388,10 +455,11 @@ async function run(files){
   entries.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
   const idx=entries.find(e=>e.path==="index.html");
   if(!idx){eEl.textContent=STR.errNoIndex;eEl.classList.remove("hidden");return;}
-  const txt=new TextDecoder("utf-8",{fatal:false}).decode(idx.bytes);
-  const ws=[];if(txt.includes("http://127.0.0.1")||txt.includes("http://localhost"))ws.push(STR.warnLocalhost);
-  if(txt.includes("/v1/contract/web/"))ws.push(STR.warnHardcodedId);
-  if(ws.length){wEl.textContent=ws.join(" ");wEl.classList.remove("hidden");}
+  const ws=[];const st=[],cd=[],lo=[],wk=[],rf=new Set();const dec=new TextDecoder("utf-8",{fatal:false});
+  const exts=[".html",".htm",".js",".mjs",".cjs",".css"];const cUrl=/url\(\s*['"]?https?:\/\//i;const cTag=/<(?:script|link)\b[^>]*(?:src|href)\s*=\s*['"]https?:\/\//i;const wRe=/new\s+Worker\(\s*['"`]/;const rRe=/\/contract\/web\/([1-9A-HJ-NP-Za-km-z]{32,50})/g;
+  for(const e of entries){const l=e.path.toLowerCase(),fn=l.split("/").pop();if(fn==="webapp-id.txt"||fn==="version.txt"||fn==="version.json"||l.endsWith(".map"))st.push(e.path);if(exts.some(x=>l.endsWith(x))&&e.bytes.length<=4194304){const tx=dec.decode(e.bytes),ih=l.endsWith(".html")||l.endsWith(".htm"),ic=l.endsWith(".css");if(((ih||ic)&&cUrl.test(tx))||(ih&&cTag.test(tx)))cd.push(e.path);if(tx.includes("http://127.0.0.1")||tx.includes("http://localhost"))lo.push(e.path);if((l.endsWith(".js")||l.endsWith(".mjs")||ih)&&wRe.test(tx))wk.push(e.path);let m;rRe.lastIndex=0;while((m=rRe.exec(tx))!==null)rf.add(m[1]);}}
+  if(st.length)ws.push(STR.warnStaleFiles+" ("+st.join(", ")+")");if(cd.length)ws.push(STR.warnExternalCdn+" ("+cd.join(", ")+")");if(lo.length)ws.push(STR.warnLocalhost+" ("+lo.join(", ")+")");if(wk.length)ws.push(STR.warnWorker+" ("+wk.join(", ")+")");if(rf.size)ws.push(STR.warnHardcodedId+" ("+Array.from(rf).sort().join(", ")+")");
+  if(ws.length){wEl.textContent=ws.join("\\n");wEl.classList.remove("hidden");}
   const tar=buildTar(entries);
   const {alloc,dealloc,pack_tar_to_immutable_state,result_ptr,result_len,memory}=inst.exports;
   const tp=alloc(tar.length),wp=alloc(contractBytes.length);
@@ -477,16 +545,15 @@ async function handleSelectedFiles(fileList) {
     return;
   }
 
-  const warnings = [];
-  const indexText = new TextDecoder("utf-8", { fatal: false }).decode(indexEntry.bytes);
-  if (indexText.includes("http://127.0.0.1") || indexText.includes("http://localhost")) {
-    warnings.push(t("warnLocalhost"));
-  }
-  if (indexText.includes("/v1/contract/web/")) {
-    warnings.push(t("warnHardcodedId"));
-  }
+  const warnings = auditEntriesForWarnings(entries, {
+    warnStaleFiles: t("warnStaleFiles"),
+    warnExternalCdn: t("warnExternalCdn"),
+    warnLocalhost: t("warnLocalhost"),
+    warnWorker: t("warnWorker"),
+    warnHardcodedId: t("warnHardcodedId"),
+  });
   if (warnings.length) {
-    warnEl.textContent = warnings.join(" ");
+    warnEl.textContent = warnings.join("\n");
     warnEl.classList.remove("hidden");
   }
 

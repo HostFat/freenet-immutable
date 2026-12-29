@@ -605,10 +605,24 @@ def pack_directory_tar_xz(directory: Path) -> bytes:
     )
 
 
+_WEB_TEXT_EXTS = (".html", ".htm", ".js", ".mjs", ".cjs", ".css")
+_REF_CONTAINER_RE = re.compile(r"/contract/web/([1-9A-HJ-NP-Za-km-z]{32,50})")
+_CDN_URL_RE = re.compile(r"""url\(\s*['"]?https?://""", re.IGNORECASE)
+_CDN_TAG_RE = re.compile(
+    r"""<(?:script|link)\b[^>]*(?:src|href)\s*=\s*['"]https?://""", re.IGNORECASE
+)
+_NON_BLOB_WORKER_RE = re.compile(r"""new\s+Worker\(\s*['"`]""")
+
+
+def extract_referenced_web_containers(text: str) -> List[str]:
+    return sorted(set(_REF_CONTAINER_RE.findall(text)))
+
+
 def inspect_tar_xz(webapp_bytes: bytes) -> Dict[str, Any]:
     raw_tar = lzma.decompress(webapp_bytes, format=lzma.FORMAT_XZ)
     file_count = 0
     has_index_html = False
+    refs: set[str] = set()
     with tarfile.open(fileobj=io.BytesIO(raw_tar), mode="r:") as tf:
         for member in tf.getmembers():
             if member.isfile():
@@ -616,27 +630,86 @@ def inspect_tar_xz(webapp_bytes: bytes) -> Dict[str, Any]:
                 norm = member.name.replace("\\", "/").lstrip("./")
                 if norm == "index.html":
                     has_index_html = True
+                if norm.lower().endswith(_WEB_TEXT_EXTS) and member.size <= 4 * 1024 * 1024:
+                    f = tf.extractfile(member)
+                    if f is not None:
+                        text = f.read().decode("utf-8", errors="ignore")
+                        refs.update(_REF_CONTAINER_RE.findall(text))
     return {
         "file_count": file_count,
         "has_index_html": has_index_html,
         "blake3_hex": blake3_hash(webapp_bytes).hex(),
         "compressed_len": len(webapp_bytes),
+        "referenced_containers": sorted(refs),
     }
 
 
-def check_index_html_warnings(directory: Path) -> List[str]:
+def audit_site_directory(directory: Path) -> List[str]:
     warnings: List[str] = []
-    try:
-        html = (directory / "index.html").read_text(encoding="utf-8", errors="ignore")
-    except OSError:
+    if not directory.is_dir():
         return warnings
-    if "http://127.0.0.1" in html or "http://localhost" in html:
+
+    stale_files: List[str] = []
+    cdn_files: List[str] = []
+    localhost_files: List[str] = []
+    worker_files: List[str] = []
+    ref_containers: set[str] = set()
+
+    all_files: List[Tuple[Path, str]] = []
+
+    def walk(cur: Path) -> None:
+        for entry in sorted(cur.iterdir(), key=lambda p: str(p)):
+            if entry.is_dir():
+                walk(entry)
+            elif entry.is_file():
+                all_files.append((entry, entry.relative_to(directory).as_posix()))
+
+    walk(directory)
+
+    for abs_path, rel_unix in all_files:
+        fname = rel_unix.rsplit("/", 1)[-1].lower()
+        if fname in ("webapp-id.txt", "version.txt", "version.json") or fname.endswith(".map"):
+            stale_files.append(rel_unix)
+        lower_rel = rel_unix.lower()
+        if lower_rel.endswith(_WEB_TEXT_EXTS):
+            try:
+                if abs_path.stat().st_size > 4 * 1024 * 1024:
+                    continue
+                text = abs_path.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            is_html = lower_rel.endswith((".html", ".htm"))
+            is_css = lower_rel.endswith(".css")
+            if ((is_html or is_css) and _CDN_URL_RE.search(text)) or (
+                is_html and _CDN_TAG_RE.search(text)
+            ):
+                cdn_files.append(rel_unix)
+            if "http://127.0.0.1" in text or "http://localhost" in text:
+                localhost_files.append(rel_unix)
+            if lower_rel.endswith((".js", ".mjs", ".html")) and _NON_BLOB_WORKER_RE.search(text):
+                worker_files.append(rel_unix)
+            ref_containers.update(_REF_CONTAINER_RE.findall(text))
+
+    if stale_files:
         warnings.append(
-            "index.html references http://127.0.0.1 or http://localhost — prefer relative paths (./...)."
+            f"Mutable deploy leftover file(s) found in directory ({', '.join(stale_files)}) -- consider removing stale ID/version/sourcemap files before freezing or publishing immutable."
         )
-    if "/v1/contract/web/" in html:
+    if cdn_files:
         warnings.append(
-            "index.html contains '/v1/contract/web/' — ensure it does not hardcode its own contract ID."
+            f"External CDN/clearnet asset reference detected in {', '.join(cdn_files)} -- a truly immutable Freenet site should bundle all scripts/CSS/fonts locally (Zero-CDN)."
+        )
+    if localhost_files:
+        warnings.append(
+            f"Hardcoded http://127.0.0.1 or http://localhost found in {', '.join(localhost_files)} -- prefer relative paths (./... or /v1/contract/web/<ID>/)."
+        )
+    if worker_files:
+        warnings.append(
+            f"`new Worker(\"...\")` found in {', '.join(worker_files)} -- path-based Web Workers fail in Freenet's sandboxed iframe (origin: null); use a Blob Worker (URL.createObjectURL)."
+        )
+    if ref_containers:
+        ids = sorted(ref_containers)
+        warnings.append(
+            f"References {len(ids)} web container ID(s) ({', '.join(ids)}) -- ensure none hardcode this site's own ID, and verify any child code/WASM containers are also immutable."
         )
     return warnings
 
@@ -851,6 +924,11 @@ def cmd_inspect(args: argparse.Namespace) -> None:
     idx_str = "yes" if archive["has_index_html"] else "NO!"
     print(f"Web archive:   {archive['compressed_len']} bytes ({archive['file_count']} files, index.html: {idx_str})")
     print(f"Archive hash:  blake3:{archive['blake3_hex']}")
+    if archive["referenced_containers"]:
+        refs = archive["referenced_containers"]
+        print(
+            f"Ref contracts: {len(refs)} web container(s): {', '.join(refs)} (verify child containers if they load code/WASM)"
+        )
 
     if args.key:
         if parsed["kind"] == "signed":
@@ -869,7 +947,7 @@ def cmd_inspect(args: argparse.Namespace) -> None:
 
 def cmd_publish_immutable(args: argparse.Namespace) -> None:
     site_dir = Path(args.dir)
-    for w in check_index_html_warnings(site_dir):
+    for w in audit_site_directory(site_dir):
         print(f"Warning: {w}", file=sys.stderr)
 
     print(f"Packing directory {site_dir} into .tar.xz...")
@@ -900,6 +978,11 @@ def cmd_publish_immutable(args: argparse.Namespace) -> None:
     print(f"State hash:    blake3:{state_hash.hex()}")
     print(f"Archive:       {archive['compressed_len']} bytes ({archive['file_count']} files, index.html: yes)")
     print(f"Archive hash:  blake3:{archive['blake3_hex']}")
+    if archive["referenced_containers"]:
+        refs = archive["referenced_containers"]
+        print(
+            f"Ref contracts: {len(refs)} web container(s): {', '.join(refs)} (verify child containers if they load code/WASM)"
+        )
     print(f"State size:    {len(state_bytes)} bytes")
     print(f"Params size:   {len(params)} bytes")
     print("==============================================")
@@ -984,6 +1067,8 @@ def cmd_freeze(args: argparse.Namespace) -> None:
 
     if args.dir:
         site_dir = Path(args.dir)
+        for w in audit_site_directory(site_dir):
+            print(f"Warning: {w}", file=sys.stderr)
         print(f"Packing directory {site_dir} into .tar.xz...")
         webapp_bytes = pack_directory_tar_xz(site_dir)
         source_desc = f"directory {site_dir}"
@@ -1000,6 +1085,9 @@ def cmd_freeze(args: argparse.Namespace) -> None:
     if args.out:
         Path(args.out).write_bytes(frozen_bytes)
         print(f"Frozen state written to: {args.out}")
+    if args.out_params:
+        Path(args.out_params).write_bytes(pk)
+        print(f"Parameters written to:   {args.out_params}")
 
     print()
     print("================ FREEZE SUMMARY ================")
@@ -1012,6 +1100,11 @@ def cmd_freeze(args: argparse.Namespace) -> None:
         print(f"Version:       (preflight skipped) -> {FROZEN_VERSION} (u32::MAX)")
     print(f"Archive:       {archive['compressed_len']} bytes ({archive['file_count']} files, index.html: yes)")
     print(f"Archive hash:  blake3:{archive['blake3_hex']}")
+    if archive["referenced_containers"]:
+        refs = archive["referenced_containers"]
+        print(
+            f"Ref contracts: {len(refs)} web container(s): {', '.join(refs)} (verify child containers if they load code/WASM)"
+        )
     print(f"State size:    {len(frozen_bytes)} bytes")
     print(f"Shred key:     {'YES (after verified readback)' if args.shred_key else 'no'}")
     print("================================================")
@@ -1118,6 +1211,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_frz.add_argument("--dir", "-d", help="Optional final site directory (default: freezes current live archive)")
     p_frz.add_argument("--dry-run", action="store_true", help="Validate locally without updating network")
     p_frz.add_argument("--out", "-o", help="Save generated frozen state file to this path")
+    p_frz.add_argument("--out-params", help="Save the 32-byte Ed25519 verifying key parameters (for re-seeding after --shred-key)")
     p_frz.add_argument("--skip-preflight-get", action="store_true", help="Skip fetching current live state")
     p_frz.add_argument("--skip-http-check", action="store_true", help="Skip HTTP 200 gateway check")
     p_frz.add_argument("--yes", action="store_true", help="Skip interactive freeze confirmation prompt")

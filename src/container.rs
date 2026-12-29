@@ -3,6 +3,7 @@ use byteorder::{BigEndian, ReadBytesExt, WriteBytesExt};
 use ciborium::{de::from_reader, ser::into_writer};
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use std::fs;
 use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
@@ -58,6 +59,7 @@ pub struct ArchiveSummary {
     pub has_index_html: bool,
     pub blake3_hex: String,
     pub compressed_len: usize,
+    pub referenced_containers: Vec<String>,
 }
 
 impl ParsedWebState {
@@ -212,23 +214,179 @@ pub fn derive_contract_id(wasm_bytes: &[u8], params: &[u8]) -> (String, String) 
     (id_b58, code_b58)
 }
 
-/// Scans `index.html` for absolute Freenet contract/localhost URLs that could break content-addressed sites.
-pub fn check_index_html_warnings(dir: &Path) -> Vec<String> {
-    let mut warnings = Vec::new();
-    if let Ok(html) = fs::read_to_string(dir.join("index.html")) {
-        if html.contains("http://127.0.0.1") || html.contains("http://localhost") {
-            warnings.push(
-                "index.html references http://127.0.0.1 or http://localhost — prefer relative paths (./...) so the site works on any Freenet node/gateway."
-                    .to_string(),
-            );
+fn is_b58_char(b: u8) -> bool {
+    matches!(
+        b,
+        b'1'..=b'9' | b'A'..=b'H' | b'J'..=b'N' | b'P'..=b'Z' | b'a'..=b'k' | b'm'..=b'z'
+    )
+}
+
+fn is_web_text_file(rel_unix: &str) -> bool {
+    let lower = rel_unix.to_ascii_lowercase();
+    lower.ends_with(".html")
+        || lower.ends_with(".htm")
+        || lower.ends_with(".js")
+        || lower.ends_with(".mjs")
+        || lower.ends_with(".cjs")
+        || lower.ends_with(".css")
+}
+
+/// Extracts unique Base58 Contract IDs referenced via `/v<N>/contract/web/<ID>` in text assets.
+pub fn extract_referenced_web_containers(text: &str, out: &mut BTreeSet<String>) {
+    const MARKER: &str = "/contract/web/";
+    let bytes = text.as_bytes();
+    let mut search_from = 0usize;
+    while let Some(rel_idx) = text[search_from..].find(MARKER) {
+        let marker_idx = search_from + rel_idx;
+        let id_start = marker_idx + MARKER.len();
+        let mut id_end = id_start;
+        while id_end < bytes.len() && is_b58_char(bytes[id_end]) {
+            id_end += 1;
         }
-        if html.contains("/v1/contract/web/") {
-            warnings.push(
-                "index.html contains '/v1/contract/web/' — make sure it does not hardcode its own contract ID (use relative paths ./ for local assets)."
-                    .to_string(),
-            );
+        let id_len = id_end - id_start;
+        // Base58-encoded 32-byte BLAKE3 ContractInstanceId is typically 43-44 chars (allow 32..=50)
+        if (32..=50).contains(&id_len) {
+            out.insert(text[id_start..id_end].to_string());
+        }
+        search_from = id_end.max(id_start);
+    }
+}
+
+fn has_external_cdn_asset(rel_unix: &str, text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    let is_css = rel_unix.to_ascii_lowercase().ends_with(".css");
+    let is_html = {
+        let l = rel_unix.to_ascii_lowercase();
+        l.ends_with(".html") || l.ends_with(".htm")
+    };
+    if is_css || is_html {
+        for pat in ["url(https://", "url('https://", "url(\"https://", "url(http://", "url('http://", "url(\"http://"] {
+            if lower.contains(pat) {
+                return true;
+            }
         }
     }
+    if is_html {
+        // Check <script ... src="http(s)://..."> and <link ... href="http(s)://...">
+        for tag in ["<script", "<link"] {
+            let mut pos = 0usize;
+            while let Some(idx) = lower[pos..].find(tag) {
+                let start = pos + idx;
+                let end = lower[start..].find('>').map(|e| start + e).unwrap_or(lower.len());
+                let slice = &lower[start..end];
+                if slice.contains("src=\"https://")
+                    || slice.contains("src='https://")
+                    || slice.contains("src=\"http://")
+                    || slice.contains("src='http://")
+                    || slice.contains("href=\"https://")
+                    || slice.contains("href='https://")
+                    || slice.contains("href=\"http://")
+                    || slice.contains("href='http://")
+                {
+                    return true;
+                }
+                pos = end;
+            }
+        }
+    }
+    false
+}
+
+fn has_non_blob_worker(text: &str) -> bool {
+    let mut pos = 0usize;
+    while let Some(idx) = text[pos..].find("new Worker(") {
+        let after = text[pos + idx + "new Worker(".len()..].trim_start();
+        if after.starts_with('"') || after.starts_with('\'') || after.starts_with('`') {
+            return true;
+        }
+        pos += idx + "new Worker(".len();
+    }
+    false
+}
+
+/// Scans a site directory for common immutability / Freenet-sandbox pitfalls before packing.
+pub fn audit_site_directory(dir: &Path) -> Vec<String> {
+    let mut warnings = Vec::new();
+    let mut files = Vec::new();
+    if collect_files_sorted(dir, dir, &mut files).is_err() {
+        return warnings;
+    }
+
+    let mut stale_files = Vec::new();
+    let mut cdn_files = Vec::new();
+    let mut localhost_files = Vec::new();
+    let mut worker_files = Vec::new();
+    let mut ref_containers = BTreeSet::new();
+
+    for (abs_path, rel_unix) in &files {
+        let fname = rel_unix.rsplit('/').next().unwrap_or(rel_unix);
+        let lower_name = fname.to_ascii_lowercase();
+        if matches!(
+            lower_name.as_str(),
+            "webapp-id.txt" | "version.txt" | "version.json"
+        ) || lower_name.ends_with(".map")
+        {
+            stale_files.push(rel_unix.clone());
+        }
+
+        if is_web_text_file(rel_unix) {
+            if let Ok(meta) = fs::metadata(abs_path) {
+                if meta.len() > 4 * 1024 * 1024 {
+                    continue;
+                }
+            }
+            if let Ok(text) = fs::read_to_string(abs_path) {
+                if has_external_cdn_asset(rel_unix, &text) {
+                    cdn_files.push(rel_unix.clone());
+                }
+                if text.contains("http://127.0.0.1") || text.contains("http://localhost") {
+                    localhost_files.push(rel_unix.clone());
+                }
+                if (rel_unix.to_ascii_lowercase().ends_with(".js")
+                    || rel_unix.to_ascii_lowercase().ends_with(".mjs")
+                    || rel_unix.to_ascii_lowercase().ends_with(".html"))
+                    && has_non_blob_worker(&text)
+                {
+                    worker_files.push(rel_unix.clone());
+                }
+                extract_referenced_web_containers(&text, &mut ref_containers);
+            }
+        }
+    }
+
+    if !stale_files.is_empty() {
+        warnings.push(format!(
+            "Mutable deploy leftover file(s) found in directory ({}) — consider removing stale ID/version/sourcemap files before freezing or publishing immutable.",
+            stale_files.join(", ")
+        ));
+    }
+    if !cdn_files.is_empty() {
+        warnings.push(format!(
+            "External CDN/clearnet asset reference detected in {} — a truly immutable Freenet site should bundle all scripts/CSS/fonts locally (Zero-CDN).",
+            cdn_files.join(", ")
+        ));
+    }
+    if !localhost_files.is_empty() {
+        warnings.push(format!(
+            "Hardcoded http://127.0.0.1 or http://localhost found in {} — prefer relative paths (./... or /v1/contract/web/<ID>/).",
+            localhost_files.join(", ")
+        ));
+    }
+    if !worker_files.is_empty() {
+        warnings.push(format!(
+            "`new Worker(\"...\" )` found in {} — path-based Web Workers fail in Freenet's sandboxed iframe (origin: null); use a Blob Worker (URL.createObjectURL).",
+            worker_files.join(", ")
+        ));
+    }
+    if !ref_containers.is_empty() {
+        let ids: Vec<String> = ref_containers.into_iter().collect();
+        warnings.push(format!(
+            "References {} web container ID(s) ({}) — ensure none hardcode this site's own ID, and verify any child code/WASM containers are also immutable.",
+            ids.len(),
+            ids.join(", ")
+        ));
+    }
+
     warnings
 }
 
@@ -287,12 +445,13 @@ pub fn inspect_tar_xz(webapp_bytes: &[u8]) -> Result<ArchiveSummary> {
 
     let mut file_count = 0usize;
     let mut has_index_html = false;
+    let mut ref_containers = BTreeSet::new();
 
     for entry in archive
         .entries()
         .context("Failed to open tar.xz entries")?
     {
-        let entry = entry.context("Failed to read tar entry")?;
+        let mut entry = entry.context("Failed to read tar entry")?;
         if entry.header().entry_type().is_file() {
             file_count += 1;
             let path = entry.path().context("Invalid UTF-8 path in tar archive")?;
@@ -304,6 +463,13 @@ pub fn inspect_tar_xz(webapp_bytes: &[u8]) -> Result<ArchiveSummary> {
             if normalized == "index.html" {
                 has_index_html = true;
             }
+            if is_web_text_file(&normalized) && entry.header().size().unwrap_or(0) <= 4 * 1024 * 1024
+            {
+                let mut text = String::new();
+                if entry.read_to_string(&mut text).is_ok() {
+                    extract_referenced_web_containers(&text, &mut ref_containers);
+                }
+            }
         }
     }
 
@@ -314,6 +480,7 @@ pub fn inspect_tar_xz(webapp_bytes: &[u8]) -> Result<ArchiveSummary> {
         has_index_html,
         blake3_hex,
         compressed_len: webapp_bytes.len(),
+        referenced_containers: ref_containers.into_iter().collect(),
     })
 }
 
@@ -601,5 +768,44 @@ mod tests {
         assert_eq!(code1, code2);
         assert_eq!(bs58::decode(&id1).into_vec().unwrap().len(), 32);
         assert_eq!(bs58::decode(&code1).into_vec().unwrap().len(), 32);
+    }
+
+    #[test]
+    fn audit_linter_detects_cdn_stale_worker_localhost_and_refs() {
+        let dir = std::env::temp_dir().join(format!(
+            "freenet_imm_audit_unit_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join("index.html"),
+            r#"<!doctype html>
+            <script src="https://cdn.example.com/lib.js"></script>
+            <a href="http://127.0.0.1:7509/v1/contract/web/9MSy8qhSUWGXvGfPZsjH1WJhSiN8F2GJnzmmmEVaTGk9/">ex</a>
+            <script>const w = new Worker("./w.js");</script>"#,
+        )
+        .unwrap();
+        fs::write(dir.join("webapp-id.txt"), b"old-id").unwrap();
+
+        let warnings = audit_site_directory(&dir);
+        let joined = warnings.join("\n");
+        assert!(joined.contains("webapp-id.txt"), "missing stale file warning: {joined}");
+        assert!(joined.contains("External CDN"), "missing CDN warning: {joined}");
+        assert!(joined.contains("127.0.0.1"), "missing localhost warning: {joined}");
+        assert!(joined.contains("new Worker"), "missing Worker warning: {joined}");
+        assert!(
+            joined.contains("9MSy8qhSUWGXvGfPZsjH1WJhSiN8F2GJnzmmmEVaTGk9"),
+            "missing referenced container warning: {joined}"
+        );
+
+        let archive = pack_directory_tar_xz(&dir).unwrap();
+        let summary = inspect_tar_xz(&archive).unwrap();
+        assert_eq!(
+            summary.referenced_containers,
+            vec!["9MSy8qhSUWGXvGfPZsjH1WJhSiN8F2GJnzmmmEVaTGk9".to_string()]
+        );
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

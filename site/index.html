@@ -33,6 +33,13 @@
         <strong data-i18n="noKeysTitle">Zero Private Key Policy:</strong>
         <span data-i18n="noKeysBody">This page NEVER asks for private keys. Use the browser packager below for keyless immutable sites, and run the open-source CLI or zero-dependency Python script locally when freezing an existing Ed25519 site.</span>
       </div>
+      <nav class="quick-nav" aria-label="Sections">
+        <a href="#security-section" data-i18n="navSecurity">Security Model</a>
+        <a href="#packager-section" data-i18n="navPackager">Browser Packager</a>
+        <a href="#example-section" data-i18n="navExample">Live Example</a>
+        <a href="#guides-section" data-i18n="navGuides">CLI &amp; Python Guide</a>
+        <a href="#downloads-section" data-i18n="navDownloads">Source &amp; Binaries</a>
+      </nav>
     </section>
 
     <section class="card" id="security-section">
@@ -210,9 +217,9 @@ freenet-immutable freeze &lt;CONTRACT_ID&gt; --key "%APPDATA%\my-app\web-contain
 # Or freeze with a final folder (e.g. redirect page to a Way 1 URL):
 freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name-or-path.toml&gt; --dir ./dist
 
-# Optional: save public frozen.state &amp; zeroize/delete local key AFTER verified readback
+# Optional: save public re-seeding files &amp; zeroize/delete local key AFTER verified readback
 # (prompts for confirmation; add --yes --confirm-shred-key in non-interactive scripts):
-freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name-or-path.toml&gt; --out frozen.state --shred-key</pre>
+freenet-immutable freeze &lt;CONTRACT_ID&gt; --key &lt;key-name-or-path.toml&gt; --out frozen.state --out-params webapp.parameters --shred-key</pre>
             <button class="btn btn-copy" type="button" data-copy-target="cmd-way2" data-i18n="copyBtn">Copy</button>
           </div>
           <p class="muted small" data-i18n="way2BundleNote">
@@ -331,6 +338,7 @@ else window.location.replace(target);
       (<a href="/v1/contract/web/AqiX61ZEVgTVWudkbTqDv8w57vsQ24ZhjytEGVwzas7A/#/h/EmzTkQsZyjpJASb4RtLkU6XCPcjC7YV6Mw6XBzQLqjUS/freenet-immutable" target="_blank" rel="noopener noreferrer">Hive</a> &amp;
       <a id="footer-gh-link" target="_blank" rel="noopener noreferrer">GitHub</a>) ·
       <a href="./llms.txt" target="_blank" rel="noopener noreferrer" data-i18n="footerAiGuide">AI Agent Guide (llms.txt)</a>
+      <button id="copy-ai-prompt" class="btn-inline" type="button" data-i18n="copyAiPromptBtn">Copy AI Prompt</button>
     </p>
   </footer>
 

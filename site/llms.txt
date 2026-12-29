@@ -42,7 +42,7 @@ Freezing or publishing immutable sites is irreversible. When acting on behalf of
 
 1. **Always run `--dry-run` first** and show the user the full summary (`Contract ID`, current version -> `4294967295`, archive size, `BLAKE3` hash, `index.html: yes`).
 2. **`freeze` prompts interactively by default** (requires typing the first 8 characters of `<CONTRACT_ID>`). In a non-interactive shell, **wait for explicit user confirmation**, then pass `--yes`.
-3. **NEVER pass `--shred-key` / `--confirm-shred-key`** unless the user explicitly asks to zeroize and delete their local private key file. In interactive mode, `--shred-key` prompts to type `DELETE KEY`; in non-interactive/CI shells, `--confirm-shred-key` is also required alongside `--yes`. Note that `--shred-key` only executes AFTER post-freeze readback verification (`version == 4294967295` + archive hash + HTTP 200) succeeds. **Always archive the public frozen bundle first** (`--out frozen.state` + `webapp.parameters` + the exact pinned `website_contract.wasm`, which contain no private key) so anyone can still re-seed the exact `u32::MAX` state if the network ever evicts all copies.
+3. **NEVER pass `--shred-key` / `--confirm-shred-key`** unless the user explicitly asks to zeroize and delete their local private key file. In interactive mode, `--shred-key` prompts to type `DELETE KEY`; in non-interactive/CI shells, `--confirm-shred-key` is also required alongside `--yes`. Note that `--shred-key` only executes AFTER post-freeze readback verification (`version == 4294967295` + archive hash + HTTP 200) succeeds. **Always archive the public frozen bundle first** (`--out frozen.state --out-params webapp.parameters` plus the exact pinned `website_contract.wasm`, which contain no private key) so anyone can still re-seed the exact `u32::MAX` state if the network ever evicts all copies.
 4. **Never ask users to paste or upload private keys into a web browser.** Always handle Way 2 private keys strictly in the local CLI or Python script.
 
 ---
@@ -110,10 +110,10 @@ freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --yes
 # 3. Or freeze with a new final folder (e.g. a redirect/migration page to a Way 1 URL):
 freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --dir ./final-dist --yes
 
-# 4. Optional: save the public frozen bundle (`--out frozen.state`) and zeroize & delete the local key AFTER verified readback:
+# 4. Optional: save the public re-seeding files (`--out frozen.state --out-params webapp.parameters`) and zeroize/delete the local key AFTER verified readback:
 # Keep `frozen.state` + `webapp.parameters` + the exact pinned `website_contract.wasm` (no private key) so anyone can re-seed after eviction!
 # Interactive mode: `--shred-key` prompts to type `DELETE KEY`. Non-interactive/CI mode: also pass `--yes --confirm-shred-key`.
-freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --out frozen.state --yes --shred-key --confirm-shred-key
+freenet-immutable freeze <CONTRACT_ID> --key <key-name-or-path.toml> --out frozen.state --out-params webapp.parameters --yes --shred-key --confirm-shred-key
 ```
 
 ### Inspect Any Published Site (or Local `.state` File)
@@ -136,6 +136,8 @@ Possible statuses:
 - `MUTABLE` -- standard Ed25519 web container with `version < 4294967295`.
 - `FROZEN` -- standard Ed25519 web container at `version == 4294967295` (`u32::MAX`); updates rejected while hosted.
 - `IMMUTABLE (VERIFIED)` -- cryptographically verified `Contract ID == Base58(BLAKE3(CodeHash(immutable_wasm) || BLAKE3(state) [|| nonce]))`; zero signing keys exist.
+- `Ref contracts:` -- if the archive's HTML/JS/CSS references other `/contract/web/<ID>` containers, `inspect` automatically lists them so auditors can verify child code/WASM containers too.
+- Automatic pre-flight linter: `publish-immutable`, `freeze --dir`, and the Browser Packager automatically scan HTML/JS/CSS for external CDN assets, stale deploy leftovers (`webapp-id.txt`, `version.txt`, `version.json`, `.map`), hardcoded `localhost`/`127.0.0.1`, path-based `new Worker(...)`, and referenced web containers before packing.
 
 ---
 
