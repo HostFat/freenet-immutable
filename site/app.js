@@ -365,6 +365,12 @@ function buildOfflinePackagerHtml() {
 <title>Freenet Immutable — Offline Packager</title>
 <style>
   *,*::before,*::after{box-sizing:border-box}
+  @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#2b3f6b #0a1020}}
+  ::-webkit-scrollbar{width:7px;height:7px}
+  ::-webkit-scrollbar-track{background:#0a1020;border-radius:999px}
+  ::-webkit-scrollbar-thumb{background:#283b66;border-radius:999px;border:1px solid #0a1020}
+  ::-webkit-scrollbar-thumb:hover{background:#38bdf8}
+  ::-webkit-scrollbar-corner{background:#0a1020}
   body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0a0f1e;color:#e8eef9;line-height:1.6;padding:24px}
   main{max-width:860px;margin:0 auto;background:#121a30;border:1px solid #243358;border-radius:14px;padding:24px}
   .badge{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(52,211,153,.15);color:#6ee7b7;border:1px solid rgba(52,211,153,.35);font-size:12px;font-weight:700}
