@@ -1,0 +1,5 @@
+# Pinned Rust toolchain that produced prebuilt/immutable_web_container.wasm
+# CodeHash (Base58): HTspBU1eHTeGYqVndGucSQ4ZHnGb1Wv5b6bxWNiqPHH6
+[toolchain]
+channel = "1.100.0"
+targets = ["wasm32-unknown-unknown"]

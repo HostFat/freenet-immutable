@@ -51,13 +51,13 @@
         <article class="subcard">
           <h3 data-i18n="secWay1Title">Way 1 — Absolute Immutability (Zero Keys)</h3>
           <p class="muted small" data-i18n="secWay1Body">
-            No private key has ever existed, so there is nothing an attacker or authority can force the creator to hand over. Even if every peer evicts the site (0 copies), nobody can publish different bytes to that URL — anyone with the original files can republish the exact same site to the exact same address.
+            No private key has ever existed, so there is nothing an attacker or authority can force the creator to hand over — and because it relies solely on 256-bit BLAKE3 hashing (no Ed25519 signatures), it is already post-quantum safe and unaffected by Ed25519 deprecation. Even if every peer evicts the site (0 copies), nobody can publish different bytes to that URL — anyone with the original files can republish the exact same site to the exact same address.
           </p>
         </article>
         <article class="subcard">
           <h3 data-i18n="secWay2Title">Way 2 (u32::MAX) — Immutable While Shared</h3>
           <p class="muted small" data-i18n="secWay2Body">
-            Because the contract requires new_version &gt; 4294967295 (impossible for u32), no peer holding the frozen state will accept an update — even if the author is forced to surrender the private key. Crucial caveat: this holds as long as the site stays shared on the network. If all peers evict it (0 copies), someone still holding the old key could publish a new v1, so pair u32::MAX with --shred-key or migrate to Way 1.
+            Because the contract requires new_version &gt; 4294967295 (impossible for u32), no peer holding the frozen state will accept an update — even if the author is forced to surrender the private key or Ed25519 is forged. Crucial caveat: this holds as long as the site stays shared on the network. If all peers evict it (0 copies), someone holding the old key (or a future Ed25519 forger, even after --shred-key) could publish a new v1, so for long-term post-quantum guarantees prefer Way 1.
           </p>
         </article>
         <article class="subcard">
